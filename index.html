@@ -211,11 +211,21 @@ input[type=checkbox]{accent-color:var(--red)}
   max-width:340px;padding:10px 16px;border-radius:18px;color:#fff;
   background:linear-gradient(140deg,#101216,#262a32);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 16px 30px -18px rgba(12,14,18,.7)}
 canvas.sig{width:100%;height:170px;border:1.5px dashed #aeb6c0;border-radius:16px;background:#fff;touch-action:none;display:block}
+.sigimg{max-width:320px;width:100%;border-bottom:1px solid var(--line);display:block}
+.govsteps{margin:10px 0;padding-left:22px}
+.govsteps li{margin:0 0 9px;line-height:1.5}
+.govsteps a{color:var(--info);font-weight:750}
+.filebox{border:1px solid var(--line);border-left:4px solid var(--ok);border-radius:var(--radius-sm);padding:13px;margin:12px 0;background:#fbfdfc;overflow-wrap:anywhere}
+.filebox.stale{border-left-color:var(--warn);background:#fffaf0}
 .loadingbox{max-width:520px;margin:48px auto;text-align:center}
 .savebar{position:sticky;top:76px;z-index:25}
 .spin{width:20px;height:20px;border:3px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite;flex:none}
 @keyframes spin{to{transform:rotate(360deg)}}
-.layout{display:grid;gap:16px}
+.layout{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.layout>*{min-width:0}
+.doc{overflow-wrap:anywhere}
+.doc table{table-layout:fixed}
+.doc th,.doc td{overflow-wrap:anywhere}
 @media(min-width:1024px){.layout{grid-template-columns:minmax(0,1fr) 340px;align-items:start}.layout aside{position:sticky;top:92px}
   .layout aside .card{border-top:4px solid var(--graphite)}}
 
@@ -330,11 +340,18 @@ const STATUS={rascunho:"Rascunho",revisao:"Aguardando revisão",assinado:"Assina
 
 /* ============ estado local versionado ============ */
 const LS_KEY="oldserv-laudos-pages-v1";
-let DB={version:1,seq:0,clients:[],reports:[]};
+let DB={version:1,seq:0,clients:[],reports:[],attachments:[]};
+const fileData=new Map(); // id -> dataUrl do PDF assinado (binário fora do laudo)
 let saveError="";
+function validSigPoints(v){
+  if(!Array.isArray(v))return[];
+  const groups=v.filter(g=>g&&Array.isArray(g.points)&&g.points.length&&
+    g.points.every(pt=>pt&&isFinite(pt.x)&&isFinite(pt.y)));
+  return groups.length?JSON.parse(JSON.stringify(groups)):[];
+}
 function sanitizeDB(p){
   if(!p||p.version!==1||!Array.isArray(p.clients)||!Array.isArray(p.reports))return null;
-  const out={version:1,seq:Number(p.seq)||0,clients:[],reports:[]};
+  const out={version:1,seq:Number(p.seq)||0,clients:[],reports:[],attachments:[]};
   for(const c of p.clients){if(c&&typeof c==="object"&&c.id&&c.name)out.clients.push(Object.assign(
     {building:"",address:"",occupation:"",contact:"",notes:"",example:false},c));}
   for(const r of p.reports){if(!r||typeof r!=="object"||!r.id||!r.type)continue;
@@ -347,7 +364,15 @@ function sanitizeDB(p){
       photos:Array.isArray(r.photos)?r.photos.filter(x=>x&&typeof x.dataUrl==="string"&&x.dataUrl.startsWith("data:image/")):[],
       transcripts:Array.isArray(r.transcripts)?r.transcripts:[],
       history:Array.isArray(r.history)?r.history:[],
-      signature:(typeof r.signature==="string"&&r.signature.startsWith("data:image/"))?r.signature:""}));
+      signature:(typeof r.signature==="string"&&r.signature.startsWith("data:image/"))?r.signature:"",
+      signaturePoints:validSigPoints(r.signaturePoints)}));
+  }
+  for(const a of (Array.isArray(p.attachments)?p.attachments:[])){
+    if(a&&a.id&&a.reportId&&a.kind==="govbr-pdf")out.attachments.push({
+      id:String(a.id),reportId:String(a.reportId),kind:"govbr-pdf",
+      name:String(a.name||"pdf-assinado-govbr.pdf"),size:Number(a.size)||0,
+      at:String(a.at||""),revision:Number(a.revision)||1,number:String(a.number||""),
+      basedOnUpdatedAt:String(a.basedOnUpdatedAt||""),basedOnHash:String(a.basedOnHash||"")});
   }
   return out;
 }
@@ -357,17 +382,31 @@ function newReportShape(type){
     fields:{scope:"",limitations:"",methodology:"",instruments:"",conclusion:"",rtName:"",rtReg:"",art:"",
       pressureInitial:"",pressureFinal:"",pressureUnit:"kgf/cm²",testDurationMin:"",instrumentTag:"",observations:""},
     checklist:(CHECKLISTS[type]||[]).map(label=>({id:uid(),label,result:"",reason:"",obs:"",tag:""})),
-    nonconformities:[],readings:[],photos:[],transcripts:[],history:[],signature:"",signedAt:""};
+    nonconformities:[],readings:[],photos:[],transcripts:[],history:[],signature:"",signaturePoints:[],signedAt:""};
 }
 /* Armazenamento principal: Dexie/IndexedDB (clientes, laudos e fotos em
    tabelas separadas). A chave antiga do localStorage é migrada uma vez,
    relida para conferência e mantida como cópia de segurança/rollback.
    Se o IndexedDB falhar, o app cai para o localStorage com aviso. */
 const LS_MIGRATED_KEY="oldserv-laudos-pages-migrated-to-indexeddb";
+const LS_FILES_KEY="oldserv-laudos-pages-files-v1";
 let dexieDB=null;
 let storageMode="iniciando"; // "indexeddb" | "localstorage"
 let storageNote="";
 let saveTimer=null,saveChain=Promise.resolve(),savePending=false,saveSeq=0;
+function loadLocalFiles(){
+  try{const raw=localStorage.getItem(LS_FILES_KEY);if(!raw)return;
+    const obj=JSON.parse(raw);
+    Object.keys(obj||{}).forEach(id=>{if(typeof obj[id]==="string")fileData.set(id,obj[id])});
+  }catch(e){}
+}
+function persistLocalFiles(){
+  try{
+    const obj={};fileData.forEach((v,k)=>{obj[k]=v});
+    localStorage.setItem(LS_FILES_KEY,JSON.stringify(obj));
+    return true;
+  }catch(e){return false}
+}
 function readLocalStorageDB(){
   try{const raw=localStorage.getItem(LS_KEY);
     if(!raw)return null;
@@ -382,23 +421,35 @@ function splitDB(data){
     copy.photos=[];
     return copy;
   });
-  return{clients:data.clients,reports,photos,seq:data.seq};
+  return{clients:data.clients,reports,photos,attachments:data.attachments||[],seq:data.seq};
 }
 async function writeDexie(data,metaExtra){
   const parts=splitDB(data);
-  await dexieDB.transaction("rw",dexieDB.meta,dexieDB.clients,dexieDB.reports,dexieDB.photos,async()=>{
+  await dexieDB.transaction("rw",dexieDB.meta,dexieDB.clients,dexieDB.reports,dexieDB.photos,dexieDB.attachments,dexieDB.files,async()=>{
     await dexieDB.clients.clear();await dexieDB.reports.clear();await dexieDB.photos.clear();
+    await dexieDB.attachments.clear();
     if(parts.clients.length)await dexieDB.clients.bulkPut(parts.clients);
     if(parts.reports.length)await dexieDB.reports.bulkPut(parts.reports);
     if(parts.photos.length)await dexieDB.photos.bulkPut(parts.photos);
+    if(parts.attachments.length)await dexieDB.attachments.bulkPut(parts.attachments);
+    const keep=new Set(parts.attachments.map(a=>a.id));
+    const stored=await dexieDB.files.toArray();
+    for(const f of stored)if(!keep.has(f.id))await dexieDB.files.delete(f.id);
+    for(const a of parts.attachments){
+      const dataUrl=fileData.get(a.id);
+      if(dataUrl)await dexieDB.files.put({id:a.id,dataUrl});
+    }
     await dexieDB.meta.put({key:"state",version:1,seq:parts.seq,updatedAt:new Date().toISOString()});
     if(metaExtra)for(const k of Object.keys(metaExtra))await dexieDB.meta.put({key:k,value:metaExtra[k]});
   });
 }
 async function readDexie(){
-  const [meta,clients,reports,photos]=await Promise.all([
-    dexieDB.meta.get("state"),dexieDB.clients.toArray(),dexieDB.reports.toArray(),dexieDB.photos.toArray()]);
+  const [meta,clients,reports,photos,attachments,files]=await Promise.all([
+    dexieDB.meta.get("state"),dexieDB.clients.toArray(),dexieDB.reports.toArray(),dexieDB.photos.toArray(),
+    dexieDB.attachments.toArray(),dexieDB.files.toArray()]);
   if(!meta&&!clients.length&&!reports.length)return null;
+  fileData.clear();
+  files.forEach(f=>{if(f&&f.id&&typeof f.dataUrl==="string")fileData.set(f.id,f.dataUrl)});
   const byReport={};
   photos.forEach(ph=>{(byReport[ph.reportId]=byReport[ph.reportId]||[]).push(ph)});
   reports.forEach(r=>{
@@ -406,16 +457,18 @@ async function readDexie(){
       .map(ph=>{const c=Object.assign({},ph);delete c.reportId;return c});
   });
   reports.sort((a,b)=>String(b.updatedAt||b.createdAt).localeCompare(String(a.updatedAt||a.createdAt)));
-  return sanitizeDB({version:1,seq:meta?meta.seq:0,clients,reports});
+  return sanitizeDB({version:1,seq:meta?meta.seq:0,clients,reports,attachments});
 }
 function sameCounts(a,b){
   return a&&b&&a.seq===b.seq&&a.clients.length===b.clients.length&&a.reports.length===b.reports.length&&
     a.reports.reduce((n,r)=>n+r.photos.length,0)===b.reports.reduce((n,r)=>n+r.photos.length,0)&&
+    (a.attachments||[]).length===(b.attachments||[]).length&&
     a.clients.every(c=>b.clients.some(x=>x.id===c.id))&&a.reports.every(r=>b.reports.some(x=>x.id===r.id));
 }
 async function initStorage(){
   const legacy=readLocalStorageDB();
   if(typeof Dexie==="undefined"||!window.indexedDB){
+    loadLocalFiles();
     storageMode="localstorage";
     storageNote="IndexedDB indisponível neste navegador; usando o armazenamento local antigo (espaço menor para fotos).";
     if(legacy)DB=legacy;
@@ -428,6 +481,10 @@ async function initStorage(){
       clients:"id",
       reports:"id, clientId, status, dueDate, updatedAt",
       photos:"id, reportId"
+    });
+    dexieDB.version(2).stores({
+      attachments:"id, reportId",
+      files:"id"
     });
     await dexieDB.open();
     const existing=await readDexie();
@@ -442,12 +499,13 @@ async function initStorage(){
       storageNote="Dados migrados do armazenamento antigo para o IndexedDB, sem perda. A cópia antiga ficou guardada neste navegador como segurança.";
       try{localStorage.setItem(LS_MIGRATED_KEY,new Date().toISOString())}catch(e){}
     }else{
-      DB={version:1,seq:0,clients:[],reports:[]};storageMode="indexeddb";
+      DB={version:1,seq:0,clients:[],reports:[],attachments:[]};storageMode="indexeddb";
       storageNote="Dados no IndexedDB deste aparelho (Dexie).";
       await writeDexie(DB,{createdAt:new Date().toISOString()});
     }
     if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
   }catch(e){
+    loadLocalFiles();
     dexieDB=null;storageMode="localstorage";
     storageNote="Não foi possível abrir o IndexedDB; usando a cópia do armazenamento local antigo. Exporte um backup e tente reabrir o app.";
     if(legacy)DB=legacy;
@@ -466,7 +524,12 @@ function showSaveError(){
 }
 function saveDB(){
   if(storageMode==="localstorage"){
-    try{localStorage.setItem(LS_KEY,JSON.stringify(DB));saveError="";showSaveError();return true}
+    try{localStorage.setItem(LS_KEY,JSON.stringify(DB));
+      if(!persistLocalFiles()){
+        saveError="O PDF assinado anexado não coube no armazenamento antigo deste navegador e ficou só nesta sessão. Exporte o backup JSON para guardá-lo.";
+        showSaveError();return true;
+      }
+      saveError="";showSaveError();return true}
     catch(e){
       saveError="Armazenamento deste aparelho cheio ou indisponível. Exporte um backup e apague fotos/laudos antigos. Nada foi apagado automaticamente.";
       showSaveError();return false;
@@ -521,13 +584,71 @@ function newReport(type,clientId){
     checklist:(CHECKLISTS[type]||[]).map(label=>({id:uid(),label,result:"",reason:"",obs:"",tag:""})),
     nonconformities:[],readings:[],photos:[],transcripts:[],
     history:[{at:new Date().toISOString(),event:"Laudo criado (modelo provisório)."}],
-    signature:"",signedAt:""};
+    signature:"",signaturePoints:[],signedAt:""};
   DB.reports.unshift(r);saveDB();return r;
 }
 function touch(r,event){
   r.updatedAt=new Date().toISOString();
   if(event)r.history.push({at:r.updatedAt,event});
   saveDB();
+}
+
+/* ============ assinatura desenhada e PDF assinado gov.br ============ */
+const govAttachment=r=>DB.attachments.find(a=>a.reportId===r.id&&a.kind==="govbr-pdf");
+function fmtBytes(n){
+  n=Number(n)||0;
+  if(n<1024)return n+" B";
+  if(n<1048576)return (Math.round(n/102.4)/10).toLocaleString("pt-BR")+" KB";
+  return (Math.round(n/104857.6)/10).toLocaleString("pt-BR")+" MB";
+}
+function reportContentHash(r){
+  const src=JSON.stringify([r.number,r.revision,r.type,r.clientId,r.dueDate,r.status,
+    r.fields,r.checklist,r.nonconformities,r.readings,
+    r.photos.map(p=>[p.id,p.tag,p.caption,p.dataUrl.length]),
+    r.signature,r.signedAt]);
+  let h1=0x811c9dc5,h2=0x01000193;
+  for(let i=0;i<src.length;i++){const c=src.charCodeAt(i);
+    h1=Math.imul(h1^c,0x01000193);h2=Math.imul(h2+c,0x85ebca6b)}
+  return(h1>>>0).toString(16)+"-"+(h2>>>0).toString(16)+"-"+src.length;
+}
+function govStale(r,a){
+  if(!a)return false;
+  if(a.revision!==r.revision)return true;
+  if(a.basedOnHash)return a.basedOnHash!==reportContentHash(r);
+  return!!a.basedOnUpdatedAt&&r.updatedAt>a.basedOnUpdatedAt;
+}
+function signatureStateText(r){
+  if(!r.signature)return"Assinatura ainda não registrada.";
+  if(r.signedAt)return"Assinado em "+fmtDT(r.signedAt)+" (assinatura desenhada na tela, não ICP-Brasil/gov.br).";
+  return"Assinatura desenhada registrada — laudo ainda em rascunho, não travado.";
+}
+function signatureDocHTML(r){
+  if(!r.signature)return'<p class="hint" style="font-size:14.5px">Assinatura ainda não registrada.</p>';
+  return'<img class="sigimg" src="'+r.signature+'" alt="Assinatura desenhada do responsável técnico">'+
+    '<p class="hint" style="font-size:14.5px">'+esc(signatureStateText(r))+"</p>";
+}
+function refreshSignatureUI(r){
+  const doc=$("#docSignature");if(doc)doc.innerHTML=signatureDocHTML(r);
+  const st=$("#sigStatus");if(st)st.textContent=signatureStateText(r);
+}
+/* Registra o traço atual no laudo (sem travar) e persiste. Canvas vazio
+   não apaga assinatura já registrada — limpar/desfazer tratam disso. */
+function registerSignature(r){
+  if(!r||r.status==="assinado")return false;
+  const pad=UI.sigPad;
+  if(pad&&UI.sigReportId===r.id&&!pad.isEmpty()){
+    r.signature=pad.toDataURL("image/png");
+    r.signaturePoints=pad.toData();
+  }
+  UI.sigData=r.signature||"";
+  UI.sigPoints=r.signaturePoints&&r.signaturePoints.length?r.signaturePoints:null;
+  touch(r);
+  refreshSignatureUI(r);
+  return!!r.signature;
+}
+function captureSignature(r){
+  if(r&&UI.sigPad&&UI.sigReportId===r.id&&!UI.sigPad.isEmpty())registerSignature(r);
+  return r?r.signature:"";
 }
 
 /*PARSER_START*/
@@ -679,7 +800,7 @@ function interpretTranscript(rawText,reportType,clients){
 
 /* ============ interface ============ */
 let UI={view:"hoje",reportId:"",tab:"resumo",search:"",filter:"todos",msg:"",err:"",loading:true,pdfBusy:"",storageInfo:"",
-  showClientForm:false,editClientId:"",sigData:"",sigPoints:null,sigPad:null,
+  showClientForm:false,editClientId:"",sigData:"",sigPoints:null,sigPad:null,sigReportId:"",govBusy:false,
   voice:{state:"idle",transcript:"",proposals:null,pendings:[],reportId:"",error:""},
   timer:{running:false,elapsed:0,startedAt:0,int:null}};
 const app=$("#app");
@@ -848,7 +969,7 @@ function vAjuda(){
   '<div class="card"><h2 style="margin-top:0">Limites honestos</h2><ul>'+
   "<li>Modelos provisórios: validar campos e critérios com o RT antes de uso oficial.</li>"+
   "<li>Voz depende do navegador/aparelho e de permissão de microfone; sem suporte, cole ou digite a transcrição.</li>"+
-  "<li>Assinatura desenhada na tela não é assinatura ICP-Brasil/gov.br.</li>"+
+  "<li>Assinatura desenhada na tela não é assinatura ICP-Brasil/gov.br. Para assinar com gov.br, gere o PDF, assine no Portal oficial (assinador.iti.br, conta prata ou ouro) e anexe o PDF assinado ao laudo na aba Documento — o app nunca pede CPF, senha ou código gov.br e não valida a assinatura; confira em validar.iti.gov.br.</li>"+
   "<li>PDF real é gerado no aparelho (pdfmake) e pode ser baixado/compartilhado; imprimir pelo navegador continua como alternativa.</li>"+
   "<li>Após a primeira visita com internet, o app abre offline; os dados já são locais.</li></ul></div>";
 }
@@ -1166,11 +1287,10 @@ function docHTML(r){
   h+="<h3>Conclusão</h3><p>"+esc(r.fields.conclusion||"Conclusão ainda não registrada pelo responsável técnico.").replace(/\n/g,"<br>")+"</p>";
   h+='<p class="hint">Este laudo/relatório técnico apoia o processo de regularização. AVCB/CLCB quem emite é o Corpo de Bombeiros.</p>';
   h+="<h3>Responsável técnico</h3>";
-  if(r.signature)h+='<img src="'+r.signature+'" alt="Assinatura desenhada do responsável técnico" style="max-width:320px;width:100%;border-bottom:1px solid var(--line)">';
+  h+='<div id="docSignature">'+signatureDocHTML(r)+"</div>";
   h+="<p>"+esc(r.fields.rtName||"Nome do RT não informado")+
      (r.fields.rtReg?"<br>Registro: "+esc(r.fields.rtReg):"")+
-     (r.fields.art?"<br>ART/RRT: "+esc(r.fields.art):"")+
-     (r.signedAt?"<br>Assinado em "+esc(fmtDT(r.signedAt))+" (assinatura desenhada na tela, não ICP-Brasil/gov.br)":"")+"</p>";
+     (r.fields.art?"<br>ART/RRT: "+esc(r.fields.art):"")+"</p>";
   return h+"</article>";
 }
 function tabDocumento(r){
@@ -1184,8 +1304,12 @@ function tabDocumento(r){
   h+=docHTML(r);
   if(r.status!=="assinado"){
     h+='<section class="card noprint"><h2 style="margin-top:0">Assinatura do responsável técnico</h2>'+
-      '<p class="hint">Desenhe a assinatura abaixo. Ao assinar, o laudo trava para edição direta; correção gera nova revisão. Assinatura desenhada não é ICP-Brasil/gov.br.</p>'+
+      '<p class="hint">Desenhe a assinatura abaixo: <strong>o traço é registrado automaticamente</strong> ao terminar de desenhar e já aparece no documento e no PDF, sem travar o laudo. '+
+      '<strong>“Assinar e travar laudo”</strong> é o passo que trava a edição. Assinatura desenhada não é ICP-Brasil/gov.br.</p>'+
+      (r.signature&&!(r.signaturePoints&&r.signaturePoints.length)
+        ?'<p class="hint">Já há uma assinatura registrada (imagem abaixo no documento). Desenhar um novo traço substitui a imagem.</p>':"")+
       '<canvas class="sig" id="sigCanvas" aria-label="Área para desenhar a assinatura"></canvas>'+
+      '<p class="hint" id="sigStatus" role="status" style="font-weight:700">'+esc(signatureStateText(r))+"</p>"+
       '<div class="row" style="margin-top:12px"><button class="btn" data-action="sig-undo">'+icon("undo")+' Desfazer traço</button>'+
       '<button class="btn" data-action="sig-clear">Limpar assinatura</button>'+
       '<button class="btn primary" data-action="sign" data-id="'+r.id+'">Assinar e travar laudo</button></div></section>';
@@ -1194,7 +1318,47 @@ function tabDocumento(r){
       '<p class="hint">Edição direta travada. Para corrigir, crie uma nova revisão mantendo o histórico.</p>'+
       '<button class="btn primary" data-action="new-revision" data-id="'+r.id+'">Criar nova revisão</button></section>';
   }
+  h+=govSectionHTML(r);
   return h;
+}
+function govSectionHTML(r){
+  const a=govAttachment(r);
+  const stale=govStale(r,a);
+  const busy=UI.govBusy;
+  let h='<section class="card noprint" aria-label="Assinar com gov.br"><h2 style="margin-top:0">Assinar com gov.br</h2>'+
+    '<p class="hint">A assinatura gov.br é <strong>eletrônica avançada</strong> e é feita <strong>fora do app</strong>, no Portal oficial. '+
+    'O app <strong>nunca pede CPF, senha ou código gov.br</strong> em nenhum campo.</p>'+
+    '<ol class="govsteps">'+
+    "<li><strong>Gere o PDF final</strong> deste laudo no botão “Gerar PDF” acima e confira o conteúdo.</li>"+
+    '<li>Abra o <a href="https://assinador.iti.br/" target="_blank" rel="noopener noreferrer">Portal de Assinatura Eletrônica oficial (assinador.iti.br)</a> em nova aba.</li>'+
+    "<li>Entre com conta gov.br <strong>prata ou ouro</strong> (bronze não assina), escolha o PDF, posicione a assinatura, clique <strong>Assinar digitalmente</strong> e confirme o código do app gov.br ou SMS.</li>"+
+    "<li><strong>Baixe o arquivo assinado pelo ícone de download</strong> do portal — não use imprimir para salvar, senão a assinatura digital se perde.</li>"+
+    '<li>Volte aqui e <strong>anexe o PDF assinado</strong> a este laudo. Para conferir a assinatura, valide em <a href="https://validar.iti.gov.br/" target="_blank" rel="noopener noreferrer">validar.iti.gov.br</a>.</li>'+
+    "</ol>";
+  if(a){
+    h+='<div class="filebox'+(stale?" stale":"")+'">'+
+      '<p style="margin:0"><span class="pill '+(stale?"warn":"ok")+'">'+
+        (stale?"PDF assinado via gov.br anexado — conferir":"PDF assinado via gov.br anexado")+"</span></p>"+
+      '<p style="margin:10px 0 2px"><strong>'+esc(a.name)+"</strong></p>"+
+      '<p class="hint" style="margin:0">'+fmtBytes(a.size)+" · anexado em "+esc(fmtDT(a.at))+
+        " · referente a "+esc(a.number||r.number)+", revisão "+a.revision+"</p>"+
+      (stale?'<p class="hint" style="color:var(--warn);font-weight:700">O laudo foi editado depois do anexo (ou é outra revisão): este PDF assinado pode não corresponder ao conteúdo atual. Gere o PDF de novo, assine no portal e substitua o anexo.</p>':"")+
+      '<div class="row" style="margin-top:12px">'+
+      '<button class="btn primary" data-action="gov-download" data-id="'+r.id+'" '+(busy?"disabled":"")+">"+icon("download")+" Baixar PDF assinado</button>"+
+      (canSharePdfFile()?'<button class="btn dark" data-action="gov-share" data-id="'+r.id+'" '+(busy?"disabled":"")+">"+icon("share")+" Compartilhar PDF assinado</button>":"")+
+      '<label class="btn" for="govPdfFile">'+icon("upload")+" Substituir anexo</label>"+
+      '<button class="btn danger" data-action="gov-remove" data-id="'+r.id+'" '+(busy?"disabled":"")+">Remover anexo</button>"+
+      "</div></div>";
+  }else{
+    h+='<div class="row" style="margin-top:12px">'+
+      '<label class="btn primary" for="govPdfFile">'+icon("upload")+" Anexar PDF assinado do gov.br</label></div>";
+  }
+  h+='<input id="govPdfFile" class="sr" type="file" accept="application/pdf,.pdf" data-action-change="gov-pdf" data-id="'+r.id+'">';
+  h+='<div class="row" style="margin-top:12px">'+
+    '<a class="btn dark" href="https://assinador.iti.br/" target="_blank" rel="noopener noreferrer">Abrir Portal de Assinatura gov.br</a>'+
+    '<a class="btn" href="https://validar.iti.gov.br/" target="_blank" rel="noopener noreferrer">Validar assinatura no ITI</a></div>';
+  h+='<p class="hint">O app apenas guarda o arquivo anexado neste aparelho como registro seu: ele <strong>não valida a criptografia nem afirma a validade jurídica</strong> da assinatura. A conferência oficial é no validador do ITI.</p>';
+  return h+"</section>";
 }
 
 /* ============ ações ============ */
@@ -1265,6 +1429,9 @@ function loadExample(){
 }
 function deleteExamples(){
   const before=DB.reports.length+DB.clients.length;
+  const removedIds=new Set(DB.reports.filter(r=>r.example).map(r=>r.id));
+  DB.attachments=DB.attachments.filter(a=>{
+    if(removedIds.has(a.reportId)){fileData.delete(a.id);return false}return true});
   DB.reports=DB.reports.filter(r=>!r.example);
   DB.clients=DB.clients.filter(c=>!c.example);
   saveDB();
@@ -1444,12 +1611,17 @@ async function handlePhoto(input){
   input.value="";render();
 }
 function updateSigData(){
-  const pad=UI.sigPad;if(!pad)return;
-  if(pad.isEmpty()){UI.sigData="";UI.sigPoints=null}
-  else{UI.sigPoints=pad.toData();UI.sigData=pad.toDataURL("image/png")}
+  const r=reportById(UI.reportId);
+  if(r)registerSignature(r);
 }
 function initSignature(){
-  const cv=$("#sigCanvas");if(!cv){UI.sigPad=null;return}
+  const cv=$("#sigCanvas");if(!cv){UI.sigPad=null;UI.sigReportId="";return}
+  const r=reportById(UI.reportId);
+  if(r&&UI.sigReportId!==r.id){
+    UI.sigReportId=r.id;
+    UI.sigPoints=r.signaturePoints&&r.signaturePoints.length?r.signaturePoints:null;
+    UI.sigData=r.signature||"";
+  }
   if(typeof SignaturePad==="undefined"){
     // Reserva honesta: sem a biblioteca, a assinatura não é coletada pela metade.
     const ctx=cv.getContext("2d");ctx.font="16px system-ui";ctx.fillStyle="#b42318";
@@ -1465,14 +1637,15 @@ function initSignature(){
     minWidth:0.7,maxWidth:2.8,velocityFilterWeight:0.7,penColor:"#17191c",backgroundColor:"rgba(255,255,255,0)"
   });
   UI.sigPad=pad;
-  if(UI.sigPoints&&UI.sigPoints.length)pad.fromData(UI.sigPoints);
+  const pts=r&&r.signaturePoints&&r.signaturePoints.length?r.signaturePoints:UI.sigPoints;
+  if(pts&&pts.length)pad.fromData(JSON.parse(JSON.stringify(pts)));
   pad.addEventListener("endStroke",updateSigData);
 }
 let sigResizeTimer=null;
 window.addEventListener("resize",()=>{
   if(!$("#sigCanvas"))return;
   clearTimeout(sigResizeTimer);
-  sigResizeTimer=setTimeout(()=>{updateSigData();initSignature()},180);
+  sigResizeTimer=setTimeout(()=>{captureSignature(reportById(UI.reportId));initSignature()},180);
 });
 /* ============ PDF real (pdfmake, carregado sob demanda) ============ */
 let pdfMakePromise=null;
@@ -1608,13 +1781,14 @@ function buildPdfDoc(r){
   content.push({text:txt(r.fields.conclusion,"Conclusão ainda não registrada pelo responsável técnico."),style:"body"});
   content.push({text:"Este laudo/relatório técnico apoia o processo de regularização. AVCB/CLCB quem emite é o Corpo de Bombeiros.",style:"muted",margin:[0,10,0,0]});
   content.push({text:"Responsável técnico",style:"h3"});
-  if(r.signature)content.push({image:r.signature,width:250,margin:[0,4,0,2]});
-  else content.push({text:"Assinatura ainda não registrada.",style:"body"});
+  if(r.signature){
+    content.push({image:r.signature,width:250,margin:[0,4,0,2]});
+    content.push({text:signatureStateText(r),style:"muted"});
+  }else content.push({text:"Assinatura ainda não registrada.",style:"body"});
   content.push({canvas:[{type:"line",x1:0,y1:0,x2:280,y2:0,lineWidth:0.7,lineColor:"#8b95a3"}],margin:[0,2,0,6]});
   content.push({text:txt(r.fields.rtName,"Nome do RT não informado"),style:"body"});
   content.push({text:"Registro: "+txt(r.fields.rtReg,"não informado"),style:"body"});
   content.push({text:"ART/RRT: "+txt(r.fields.art,"não informado"),style:"body"});
-  if(r.signedAt)content.push({text:"Assinado em "+fmtDT(r.signedAt)+" (assinatura desenhada na tela, não ICP-Brasil/gov.br)",style:"muted"});
   return{
     pageSize:"A4",pageMargins:[40,42,40,48],
     info:{title:typeName(r.type)+" — "+r.number,author:"OLDSERV",
@@ -1658,8 +1832,17 @@ function downloadPdfBlob(blob,name){
   document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(a.href),4000);
 }
+async function shareFileOutcome(blob,name,title,text){
+  const file=new File([blob],name,{type:"application/pdf"});
+  let canShare=false;
+  try{canShare=!!(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]}))}catch(e){canShare=false}
+  if(!canShare)return"unavailable";
+  try{await navigator.share({files:[file],title,text});return"shared"}
+  catch(e){return e&&e.name==="AbortError"?"cancelled":"error"}
+}
 async function handlePdf(r,share){
   if(UI.pdfBusy)return;
+  captureSignature(r);
   UI.pdfBusy=r.id;UI.msg="";UI.err="";render();
   let blob=null,name="";
   try{
@@ -1676,30 +1859,111 @@ async function handlePdf(r,share){
     setMsg("PDF gerado e baixado: "+name);
     UI.pdfBusy="";render();return;
   }
-  const file=new File([blob],name,{type:"application/pdf"});
-  let canShare=false;
-  try{canShare=!!(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]}))}catch(e){canShare=false}
-  if(!canShare){
+  const outcome=await shareFileOutcome(blob,name,name,"Laudo OLDSERV "+r.number);
+  if(outcome==="shared")setMsg("PDF compartilhado: "+name);
+  else if(outcome==="cancelled")setMsg("Compartilhamento cancelado — nenhum arquivo foi enviado.");
+  else if(outcome==="unavailable"){
     downloadPdfBlob(blob,name);
     setMsg("Compartilhamento indisponível neste navegador; PDF baixado: "+name);
-    UI.pdfBusy="";render();return;
-  }
-  try{
-    await navigator.share({files:[file],title:name,text:"Laudo OLDSERV "+r.number});
-    setMsg("PDF compartilhado: "+name);
-  }catch(e){
-    if(e&&e.name==="AbortError"){
-      setMsg("Compartilhamento cancelado — nenhum arquivo foi enviado.");
-    }else{
-      downloadPdfBlob(blob,name);
-      setErr("Não foi possível compartilhar o PDF neste navegador; o arquivo foi baixado como alternativa: "+name);
-    }
+  }else{
+    downloadPdfBlob(blob,name);
+    setErr("Não foi possível compartilhar o PDF neste navegador; o arquivo foi baixado como alternativa: "+name);
   }
   UI.pdfBusy="";render();
 }
+/* ============ PDF assinado via gov.br (anexo) ============ */
+const GOV_PDF_MAX=15*1024*1024;
+function dataUrlToBlob(dataUrl){
+  const comma=dataUrl.indexOf(",");
+  const head=dataUrl.slice(0,comma),b64=dataUrl.slice(comma+1);
+  const type=(head.match(/data:([^;]+)/)||[])[1]||"application/pdf";
+  const bin=atob(b64),bytes=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+  return new Blob([bytes],{type});
+}
+function arrayBufferToDataUrl(buf,type){
+  const bytes=new Uint8Array(buf);let bin="";
+  for(let i=0;i<bytes.length;i+=32768)
+    bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+32768));
+  return"data:"+type+";base64,"+btoa(bin);
+}
+async function handleGovPdf(input){
+  const r=reportById(input.dataset.id||UI.reportId);
+  const file=input.files&&input.files[0];
+  input.value="";
+  if(!r||!file)return;
+  const fail=m=>{setErr(m);render()};
+  if(file.size===0)return fail("Arquivo vazio. Anexe o PDF assinado baixado do Portal gov.br.");
+  if(file.size>GOV_PDF_MAX)return fail("PDF muito grande ("+fmtBytes(file.size)+"). O limite do anexo é "+fmtBytes(GOV_PDF_MAX)+"; confira se é o arquivo assinado do portal.");
+  if(!/\.pdf$/i.test(file.name)&&file.type!=="application/pdf")
+    return fail("Arquivo recusado: anexe um PDF (o arquivo assinado baixado do Portal gov.br).");
+  let buf;
+  try{buf=await file.arrayBuffer()}catch(e){return fail("Não foi possível ler o arquivo. Tente de novo; o laudo não foi alterado.")}
+  const head=new TextDecoder("latin1").decode(new Uint8Array(buf.slice(0,5)));
+  if(head!=="%PDF-")return fail("Arquivo recusado: o conteúdo não é um PDF válido. Baixe o arquivo assinado pelo ícone de download do Portal gov.br e anexe esse arquivo.");
+  const existing=govAttachment(r);
+  if(existing){
+    const ok=await confirmDialog({
+      title:"Substituir PDF assinado anexado?",
+      description:"Substituir o anexo atual ("+existing.name+", "+fmtBytes(existing.size)+") por "+file.name+" ("+fmtBytes(file.size)+")? O anexo anterior será removido deste aparelho.",
+      confirmLabel:"Substituir anexo"});
+    if(!ok){setMsg("Substituição cancelada. O anexo atual foi mantido.");render();return}
+  }
+  const prevAtt=existing?Object.assign({},existing):null;
+  const prevData=existing?fileData.get(existing.id):undefined;
+  const att=existing||{id:uid(),reportId:r.id,kind:"govbr-pdf"};
+  att.name=file.name;att.size=file.size;att.at=new Date().toISOString();
+  att.revision=r.revision;att.number=r.number;
+  fileData.set(att.id,arrayBufferToDataUrl(buf,"application/pdf"));
+  if(!existing)DB.attachments.push(att);
+  touch(r,"PDF assinado via gov.br anexado ("+file.name+"). Registro do usuário; validade conferir no ITI.");
+  att.basedOnUpdatedAt=r.updatedAt;att.basedOnHash=reportContentHash(r);
+  saveDB();
+  const saved=await saveNow();
+  if(!saved&&storageMode==="indexeddb"){
+    if(prevAtt){Object.assign(att,prevAtt);if(prevData)fileData.set(att.id,prevData)}
+    else{DB.attachments=DB.attachments.filter(a=>a.id!==att.id);fileData.delete(att.id)}
+    saveDB();await saveNow();
+    return fail("Não foi possível guardar o PDF assinado neste aparelho (armazenamento cheio ou indisponível). O anexo anterior foi mantido.");
+  }
+  setMsg("PDF assinado via gov.br anexado a "+r.number+" (revisão "+r.revision+"). Confira a validade em validar.iti.gov.br.");
+  render();
+}
+function govBlob(r){
+  const a=govAttachment(r);
+  if(!a)return null;
+  const data=fileData.get(a.id);
+  if(!data)return null;
+  try{return{att:a,blob:dataUrlToBlob(data)}}catch(e){return null}
+}
+async function downloadGov(r){
+  const got=govBlob(r);
+  if(!got){setErr("O arquivo do PDF assinado não foi encontrado neste aparelho. Anexe novamente o arquivo baixado do Portal gov.br.");render();return}
+  downloadPdfBlob(got.blob,got.att.name);
+  setMsg("PDF assinado baixado: "+got.att.name);
+  render();
+}
+async function shareGov(r){
+  if(UI.govBusy)return;
+  const got=govBlob(r);
+  if(!got){setErr("O arquivo do PDF assinado não foi encontrado neste aparelho. Anexe novamente o arquivo baixado do Portal gov.br.");render();return}
+  UI.govBusy=true;render();
+  const outcome=await shareFileOutcome(got.blob,got.att.name,got.att.name,"Laudo OLDSERV "+r.number+" assinado via gov.br");
+  if(outcome==="shared")setMsg("PDF assinado compartilhado: "+got.att.name);
+  else if(outcome==="cancelled")setMsg("Compartilhamento cancelado — nenhum arquivo foi enviado.");
+  else if(outcome==="unavailable"){
+    downloadPdfBlob(got.blob,got.att.name);
+    setMsg("Compartilhamento indisponível neste navegador; PDF assinado baixado: "+got.att.name);
+  }else{
+    downloadPdfBlob(got.blob,got.att.name);
+    setErr("Não foi possível compartilhar neste navegador; o PDF assinado foi baixado como alternativa: "+got.att.name);
+  }
+  UI.govBusy=false;render();
+}
 async function exportBackup(){
   await flushSave();
-  const blob=new Blob([JSON.stringify({app:"laudos-oldserv-pages",exportedAt:new Date().toISOString(),storage:storageMode,data:DB},null,2)],{type:"application/json"});
+  const files=DB.attachments.filter(a=>fileData.has(a.id)).map(a=>({id:a.id,dataUrl:fileData.get(a.id)}));
+  const blob=new Blob([JSON.stringify({app:"laudos-oldserv-pages",exportedAt:new Date().toISOString(),storage:storageMode,data:DB,files},null,2)],{type:"application/json"});
   const a=document.createElement("a");
   a.href=URL.createObjectURL(blob);
   a.download="backup-laudos-oldserv-"+todayISO()+".json";
@@ -1721,9 +1985,21 @@ async function importBackup(input){
       confirmLabel:"Importar e substituir"});
     if(!okImport){input.value="";setMsg("Importação cancelada. Os dados atuais foram mantidos.");render();return}
     const previous=DB;
+    const previousFiles=new Map(fileData);
+    fileData.clear();
+    for(const f of (Array.isArray(parsed.files)?parsed.files:[])){
+      if(f&&f.id&&typeof f.dataUrl==="string"&&f.dataUrl.startsWith("data:application/pdf"))
+        fileData.set(String(f.id),f.dataUrl);
+    }
+    const dropped=data.attachments.filter(a=>!fileData.has(a.id)).length;
+    data.attachments=data.attachments.filter(a=>fileData.has(a.id));
     DB=data;
-    if(!(await saveNow())){DB=previous;await saveNow();throw new Error("storage")}
-    UI.view="hoje";setMsg("Backup importado: "+DB.clients.length+" cliente(s) e "+DB.reports.length+" laudo(s).");
+    if(!(await saveNow())){
+      DB=previous;fileData.clear();previousFiles.forEach((v,k)=>fileData.set(k,v));
+      await saveNow();throw new Error("storage");
+    }
+    UI.view="hoje";setMsg("Backup importado: "+DB.clients.length+" cliente(s) e "+DB.reports.length+" laudo(s)."+
+      (dropped?" "+dropped+" anexo(s) sem arquivo no backup foram descartados.":""));
   }catch(e){
     setErr("Arquivo de backup inválido ou armazenamento cheio. Os dados atuais foram mantidos.");
   }
@@ -1779,6 +2055,8 @@ document.addEventListener("click",e=>{
         confirmLabel:"Apagar laudo"
       }).then(ok=>{
         if(!ok)return;
+        DB.attachments=DB.attachments.filter(a=>{
+          if(a.reportId===id){fileData.delete(a.id);return false}return true});
         DB.reports=DB.reports.filter(x=>x.id!==id);saveDB();
         UI.view="laudos";setMsg("Laudo apagado deste aparelho.");render();
       });
@@ -1792,10 +2070,11 @@ document.addEventListener("click",e=>{
     const r=reportById(id);if(!r)return;
     const copy=JSON.parse(JSON.stringify(r));
     copy.id=uid();copy.parentId=r.id;copy.revision=r.revision+1;copy.status="rascunho";
-    copy.signature="";copy.signedAt="";copy.createdAt=new Date().toISOString();copy.updatedAt=copy.createdAt;
+    copy.signature="";copy.signaturePoints=[];copy.signedAt="";copy.createdAt=new Date().toISOString();copy.updatedAt=copy.createdAt;
+    UI.sigData="";UI.sigPoints=null;UI.sigPad=null;UI.sigReportId="";
     copy.history=r.history.concat([{at:copy.createdAt,event:"Nova revisão "+copy.revision+" criada a partir da revisão assinada "+r.revision+"."}]);
     DB.reports.unshift(copy);saveDB();
-    setMsg("Revisão "+copy.revision+" criada e editável. A revisão assinada foi mantida.");
+    setMsg("Revisão "+copy.revision+" criada e editável, sem assinatura e sem o PDF assinado da revisão anterior. A revisão assinada foi mantida.");
     openReport(copy.id,"resumo");
   }
   else if(a==="check-result"){
@@ -1851,22 +2130,73 @@ document.addEventListener("click",e=>{
   else if(a==="apply-proposals"){
     const r=reportById(id);if(r)applyProposals(r);
   }
-  else if(a==="print-doc")window.print();
+  else if(a==="print-doc"){
+    const r=reportById(UI.reportId);
+    if(r)captureSignature(r);
+    window.print();
+  }
   else if(a==="pdf-download"){const r=reportById(id);if(r)handlePdf(r,false)}
   else if(a==="pdf-share"){const r=reportById(id);if(r)handlePdf(r,true)}
-  else if(a==="sig-clear"){UI.sigData="";UI.sigPoints=null;if(UI.sigPad)UI.sigPad.clear();render()}
+  else if(a==="sig-clear"){
+    const r=reportById(UI.reportId);if(!r||r.status==="assinado")return;
+    const has=!!r.signature||(UI.sigPad&&!UI.sigPad.isEmpty());
+    if(!has){setMsg("Não há assinatura desenhada para limpar.");render();return}
+    confirmDialog({
+      title:"Limpar assinatura desenhada?",
+      description:"Remover a assinatura desenhada registrada neste laudo? Ela sai do documento e do PDF. O laudo continua em rascunho.",
+      confirmLabel:"Limpar assinatura"
+    }).then(ok=>{
+      if(!ok)return;
+      if(UI.sigPad)UI.sigPad.clear();
+      r.signature="";r.signaturePoints=[];
+      UI.sigData="";UI.sigPoints=null;
+      touch(r,"Assinatura desenhada removida.");
+      setMsg("Assinatura desenhada removida.");
+      render();
+    });
+  }
   else if(a==="sig-undo"){
-    if(UI.sigPad){const data=UI.sigPad.toData();if(data.length){data.pop();UI.sigPad.fromData(data);updateSigData()}}
-    render();
+    const r=reportById(UI.reportId);if(!r||r.status==="assinado")return;
+    if(UI.sigPad&&UI.sigReportId===r.id){
+      const data=UI.sigPad.toData();
+      if(data.length){
+        data.pop();UI.sigPad.fromData(data);
+        if(UI.sigPad.isEmpty()||!data.length){
+          r.signature="";r.signaturePoints=[];UI.sigData="";UI.sigPoints=null;
+          touch(r);refreshSignatureUI(r);
+        }else registerSignature(r);
+      }
+    }
   }
   else if(a==="sign"){
     const r=reportById(id);if(!r)return;
-    if(!UI.sigData){setErr("Desenhe a assinatura do responsável técnico antes de assinar.");render();return}
+    captureSignature(r);
+    if(!r.signature){setErr("Desenhe a assinatura do responsável técnico antes de assinar.");render();return}
     if(!r.fields.rtName){setErr("Informe o nome do responsável técnico no Resumo antes de assinar.");UI.tab="resumo";render();return}
-    r.signature=UI.sigData;r.signedAt=new Date().toISOString();r.status="assinado";
+    r.signedAt=new Date().toISOString();r.status="assinado";
     touch(r,"Laudo assinado pelo RT (assinatura desenhada) e travado para edição direta.");
-    UI.sigData="";UI.sigPoints=null;UI.sigPad=null;setMsg("Laudo assinado e travado. Correção só por nova revisão.");
+    UI.sigData="";UI.sigPoints=null;UI.sigPad=null;UI.sigReportId="";
+    setMsg("Laudo assinado e travado. Correção só por nova revisão.");
     render();
+  }
+  else if(a==="gov-download"){const r=reportById(id);if(r)downloadGov(r)}
+  else if(a==="gov-share"){const r=reportById(id);if(r)shareGov(r)}
+  else if(a==="gov-remove"){
+    const r=reportById(id);if(!r)return;
+    const att=govAttachment(r);if(!att)return;
+    confirmDialog({
+      title:"Remover PDF assinado anexado?",
+      description:"Remover o anexo "+att.name+" ("+fmtBytes(att.size)+") deste aparelho? O laudo e a assinatura desenhada não são afetados. Guarde o arquivo assinado fora do app se precisar dele.",
+      confirmLabel:"Remover anexo"
+    }).then(async ok=>{
+      if(!ok)return;
+      DB.attachments=DB.attachments.filter(x=>x.id!==att.id);
+      fileData.delete(att.id);
+      touch(r,"PDF assinado via gov.br removido do aparelho.");
+      await saveNow();
+      setMsg("PDF assinado anexado removido deste aparelho.");
+      render();
+    });
   }
   else if(a==="load-example")loadExample();
   else if(a==="delete-examples"){
@@ -1923,6 +2253,7 @@ document.addEventListener("change",e=>{
   const el=e.target;
   if(el.dataset.actionChange==="photo"){handlePhoto(el);return}
   if(el.dataset.actionChange==="import-backup"){importBackup(el);return}
+  if(el.dataset.actionChange==="gov-pdf"){handleGovPdf(el);return}
   const r=reportById(UI.reportId);
   if(el.dataset.bind==="filter"){UI.filter=el.value;render();return}
   if(el.dataset.bind==="voiceReport"){UI.voice.reportId=el.value;UI.voice.proposals=null;render();return}
@@ -1964,7 +2295,9 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http")){
     });
   }).catch(()=>{});
 }
-window.__laudosTest={interpretTranscript,parsePtNumber,getDB:()=>DB,getStorageMode:()=>storageMode,flushSave,saveNow,buildPdfDoc,generatePdfBlob,getSig:()=>({hasData:!!UI.sigData,points:UI.sigPoints?UI.sigPoints.length:0,padEmpty:UI.sigPad?UI.sigPad.isEmpty():null})};
+window.__laudosTest={interpretTranscript,parsePtNumber,getDB:()=>DB,getStorageMode:()=>storageMode,flushSave,saveNow,buildPdfDoc,generatePdfBlob,captureSignature,govAttachment,
+  getSig:()=>({hasData:!!UI.sigData,points:UI.sigPoints?UI.sigPoints.length:0,padEmpty:UI.sigPad?UI.sigPad.isEmpty():null,reportId:UI.sigReportId}),
+  getFileData:id=>fileData.get(id)||""};
 </script>
 </body>
 </html>

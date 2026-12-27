@@ -25,6 +25,19 @@ destaque.
   gráfico, fotos por item/TAG, documento A4, **PDF real gerado no aparelho**
   (baixar ou compartilhar, ex.: WhatsApp; imprimir pelo navegador continua
   como alternativa) e assinatura desenhada do RT com travamento e nova revisão.
+- A assinatura desenhada é **registrada automaticamente ao terminar cada
+  traço** (sem travar) e já aparece no documento e no PDF; “Assinar e
+  travar laudo” é o passo que trava a edição.
+- **Assinar com gov.br**: fluxo guiado na aba Documento — gerar o PDF final,
+  assinar no Portal oficial <https://assinador.iti.br/> (conta gov.br prata
+  ou ouro), baixar o arquivo assinado pelo ícone de download e anexar o PDF
+  ao laudo. O anexo fica em tabela própria do IndexedDB, pode ser baixado/
+  compartilhado/substituído/removido e entra no backup JSON. O app nunca
+  pede CPF, senha ou código gov.br, não valida a criptografia nem afirma a
+  validade jurídica — a conferência oficial é em
+  <https://validar.iti.gov.br/>. Se o laudo for editado depois do anexo, o
+  app avisa que o PDF assinado pode não corresponder ao conteúdo atual; nova
+  revisão não herda assinatura nem anexo.
 
 ## Dados e limites (honestos)
 
@@ -40,10 +53,12 @@ destaque.
   substitui os dados atuais, após confirmação. Backup antigo importa;
   backup novo exporta clientes, laudos e fotos.
 - Assinatura desenhada na tela **não** é assinatura ICP-Brasil/gov.br.
+  A assinatura gov.br é eletrônica avançada, feita fora do app no Portal
+  oficial; o PDF assinado anexado é registro do usuário.
 - AVCB/CLCB quem emite é o Corpo de Bombeiros; o app gera o laudo/relatório
   técnico de apoio.
 - Após a primeira visita com internet, o app abre offline (service worker
-  `laudos-oldserv-v4`, incluindo `vendor/`). Atualizações chegam pela rede
+  `laudos-oldserv-v5`, incluindo `vendor/`). Atualizações chegam pela rede
   primeiro; ao publicar versão nova, aumente `CACHE_VERSION` em `sw.js`.
 
 ## Bibliotecas vendorizadas (`vendor/`, sem CDN em runtime)

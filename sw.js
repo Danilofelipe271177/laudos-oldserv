@@ -1,7 +1,7 @@
 /* Laudos OLDSERV — service worker
    Estratégia: rede primeiro (atualização chega rápido), cache como reserva offline.
    Ao publicar uma versão nova, aumente CACHE_VERSION. */
-const CACHE_VERSION = "laudos-oldserv-v4";
+const CACHE_VERSION = "laudos-oldserv-v5";
 const CORE = [
   "./", "./index.html", "./manifest.webmanifest", "./icon.svg",
   "./vendor/dexie.min.js", "./vendor/signature_pad.umd.min.js"
