@@ -43,7 +43,7 @@ destaque.
 - AVCB/CLCB quem emite é o Corpo de Bombeiros; o app gera o laudo/relatório
   técnico de apoio.
 - Após a primeira visita com internet, o app abre offline (service worker
-  `laudos-oldserv-v3`, incluindo `vendor/`). Atualizações chegam pela rede
+  `laudos-oldserv-v4`, incluindo `vendor/`). Atualizações chegam pela rede
   primeiro; ao publicar versão nova, aumente `CACHE_VERSION` em `sw.js`.
 
 ## Bibliotecas vendorizadas (`vendor/`, sem CDN em runtime)

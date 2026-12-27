@@ -227,9 +227,21 @@ canvas.sig{width:100%;height:170px;border:1.5px dashed #aeb6c0;border-radius:16p
 .doc table{border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media(max-width:380px){main{padding-left:11px;padding-right:11px}.card{padding:14px}.stat .num{font-size:24px}nav.bottom{left:8px;right:8px}}
+.btn.danger-solid{background:linear-gradient(150deg,#d92d20,var(--bad) 60%,#912018);border-color:#912018;color:#fff;box-shadow:0 10px 20px -10px rgba(180,35,24,.6)}
+/* modal de confirmação dentro do app (sem diálogo nativo) */
+.modal-overlay{position:fixed;inset:0;z-index:100;display:flex;align-items:flex-end;justify-content:center;
+  padding:16px;background:rgba(12,14,18,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.modal-box{background:linear-gradient(180deg,#fff,#fdfdfe);border:1px solid rgba(203,211,222,.9);border-radius:22px;
+  box-shadow:0 28px 60px -18px rgba(10,12,16,.55);padding:20px;width:100%;max-width:440px;animation:rise .22s var(--ease) both}
+.modal-box h2{margin:0 0 8px;font-size:20px}
+.modal-box p{margin:0 0 18px;color:var(--muted);line-height:1.5;overflow-wrap:anywhere}
+.modal-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.modal-actions .btn{min-height:52px;width:100%}
+@media(min-width:700px){.modal-overlay{align-items:center}}
+@media(max-width:380px){.modal-actions{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 @media print{
-  header.top,nav.bottom,.noprint,.banner,.tabs,.layout aside,main>h1,main>.lead{display:none!important}
+  header.top,nav.bottom,.noprint,.banner,.tabs,.layout aside,main>h1,main>.lead,.modal-overlay{display:none!important}
   .layout{display:block}
   body{background:#fff}main{padding:0;max-width:none}
   .doc{border:0;box-shadow:none;border-radius:0;padding:0}
@@ -251,7 +263,7 @@ canvas.sig{width:100%;height:170px;border:1.5px dashed #aeb6c0;border-radius:16p
     Ajuda
   </button>
 </header>
-<main id="app" aria-live="polite"></main>
+<main id="app" aria-live="polite" tabindex="-1"></main>
 <nav class="bottom" id="bottomnav" aria-label="Navegação principal"></nav>
 <script src="vendor/dexie.min.js"></script>
 <script src="vendor/signature_pad.umd.min.js"></script>
@@ -613,9 +625,10 @@ function interpretTranscript(rawText,reportType,clients){
   const KEYITEMS=[
     [/sem vazamento|nenhum vazamento|nao (?:ha|havia|foi visto) vazamento/,"vazamento","conforme"],
     [/vazamento (?:no|na|em|aparente)/,"vazamento","nao_conforme"],
-    [/bomba principal[^.]{0,40}(partiu|funcionou|operou|ligou)/,"bomba principal","conforme"],
-    [/bomba reserva[^.]{0,40}(partiu|funcionou|operou|ligou)/,"bomba reserva","conforme"],
-    [/bomba (?:principal|reserva)[^.]{0,30}(nao partiu|falhou|inoperante)/,"bomba","nao_conforme"],
+    [/bomba principal[^.]{0,40}(?<!nao )(partiu|funcionou|operou|ligou)/,"bomba principal","conforme"],
+    [/bomba reserva[^.]{0,40}(?<!nao )(partiu|funcionou|operou|ligou)/,"bomba reserva","conforme"],
+    [/bomba principal[^.]{0,30}(nao partiu|nao funcionou|nao ligou|falhou|inoperante)/,"bomba principal","nao_conforme"],
+    [/bomba reserva[^.]{0,30}(nao partiu|nao funcionou|nao ligou|falhou|inoperante)/,"bomba reserva","nao_conforme"],
     [/abrigo[^.]{0,30}conforme/,"abrigo","conforme"],
     [/abrigo[^.]{0,30}(obstruid|trancado|sem mangueira|incompleto)/,"abrigo","nao_conforme"],
     [/alarme[^.]{0,30}(testado|funcionou|conforme|disparou)/,"alarme","conforme"],
@@ -629,6 +642,16 @@ function interpretTranscript(rawText,reportType,clients){
     [/corrosao/,"conexões","nao_conforme"],
     [/reserva de incendio[^.]{0,30}(conferida|adequada|cheia)/,"reserva","conforme"]
   ];
+  // bombas citadas juntas, sujeito coordenado e verbo no plural:
+  // "bomba principal e reserva partiram automáticas" gera duas propostas
+  const bombasJuntas=t.match(/bombas?\s+(principal|reserva)\s+e\s+(?:a\s+|o\s+)?(?:bomba\s+)?(principal|reserva)\b[^.]{0,50}?(nao\s+)?(partiram|funcionaram|operaram|ligaram|falharam)\b/);
+  if(bombasJuntas&&bombasJuntas[1]!==bombasJuntas[2]){
+    const neg=!!bombasJuntas[3]||bombasJuntas[4]==="falharam";
+    const res=neg?"nao_conforme":"conforme";
+    const src=sentenceOf(text,bombasJuntas.index);
+    add("checklist","Checklist \u2014 bomba principal",res,{match:"bomba principal",source:src});
+    add("checklist","Checklist \u2014 bomba reserva",res,{match:"bomba reserva",source:src});
+  }
   for(const [re,match,result] of KEYITEMS){
     const km=t.match(re);if(!km)continue;
     let res=result;
@@ -1177,6 +1200,56 @@ function tabDocumento(r){
 /* ============ ações ============ */
 function setMsg(m){UI.msg=m;UI.err=""}
 function setErr(m){UI.err=m;UI.msg=""}
+/* Confirmação dentro do app, no visual aprovado — nunca diálogo nativo.
+   Foco inicial em Cancelar, Esc/clique fora cancela, foco preso no modal
+   e devolvido a quem abriu; resolve uma única vez. */
+let confirmOpen=false;
+function confirmDialog(opts){
+  return new Promise(resolve=>{
+    if(confirmOpen){resolve(false);return}
+    confirmOpen=true;
+    const trigger=document.activeElement;
+    const overlay=document.createElement("div");
+    overlay.className="modal-overlay";
+    overlay.innerHTML='<div class="modal-box" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmDesc">'+
+      '<h2 id="confirmTitle">'+esc(opts.title)+"</h2>"+
+      '<p id="confirmDesc">'+esc(opts.description)+"</p>"+
+      '<div class="modal-actions">'+
+      '<button type="button" class="btn" data-confirm-cancel>Cancelar</button>'+
+      '<button type="button" class="btn '+(opts.danger===false?"primary":"danger-solid")+'" data-confirm-ok>'+esc(opts.confirmLabel)+"</button>"+
+      "</div></div>";
+    document.body.appendChild(overlay);
+    const prevOverflow=document.body.style.overflow;
+    document.body.style.overflow="hidden";
+    const cancelBtn=overlay.querySelector("[data-confirm-cancel]");
+    const okBtn=overlay.querySelector("[data-confirm-ok]");
+    let done=false;
+    const finish=value=>{
+      if(done)return;done=true;confirmOpen=false;
+      overlay.remove();
+      document.body.style.overflow=prevOverflow;
+      document.removeEventListener("keydown",onKey,true);
+      if(trigger&&trigger.isConnected&&typeof trigger.focus==="function")trigger.focus();
+      else{const m=$("#app");if(m)m.focus()}
+      resolve(value);
+    };
+    const onKey=e=>{
+      if(e.key==="Escape"){e.preventDefault();e.stopPropagation();finish(false)}
+      else if(e.key==="Tab"){
+        const focusables=[cancelBtn,okBtn];
+        const idx=focusables.indexOf(document.activeElement);
+        e.preventDefault();
+        const next=e.shiftKey?(idx<=0?focusables.length-1:idx-1):(idx===focusables.length-1?0:idx+1);
+        focusables[next].focus();
+      }
+    };
+    document.addEventListener("keydown",onKey,true);
+    overlay.addEventListener("mousedown",e=>{if(e.target===overlay)finish(false)});
+    cancelBtn.addEventListener("click",()=>finish(false));
+    okBtn.addEventListener("click",()=>finish(true));
+    cancelBtn.focus();
+  });
+}
 function openReport(id,tab){UI.reportId=id;UI.view="laudo";UI.tab=tab||"resumo";UI.msg="";UI.err="";render();window.scrollTo(0,0)}
 function loadExample(){
   if(DB.reports.some(r=>r.example)){setMsg("O exemplo já está carregado.");render();return}
@@ -1225,6 +1298,13 @@ function applyProposals(report){
                report.checklist.find(i=>p.tag&&norm(i.tag)===norm(p.tag));
       if(!item&&p.tag){item={id:uid(),label:"Equipamento "+p.tag+" verificado",result:"",reason:"",obs:"",tag:p.tag};report.checklist.push(item)}
       if(item){item.result=p.value;if(p.tag&&!item.tag)item.tag=p.tag;applied++}
+      else{
+        const note="Sem item correspondente no checklist deste tipo \u2014 registrado como observação: "+
+          p.label.replace(/^Checklist \u2014 /,"")+" = "+(RESULTS[p.value]||p.value)+
+          (p.source?". Origem na fala: \u201c"+p.source+"\u201d":"");
+        report.fields.observations=(report.fields.observations?report.fields.observations+"\n":"")+note;
+        applied++;
+      }
     }else if(p.kind==="nonconformity"){
       report.nonconformities.push({id:uid(),tag:p.tag||"",description:p.value,severity:"media",recommendation:"",deadline:""});
       const item=report.checklist.find(i=>p.tag&&norm(i.label).includes(norm(p.tag)))||
@@ -1572,29 +1652,48 @@ function canSharePdfFile(){
       navigator.canShare({files:[new File(["x"],"laudo.pdf",{type:"application/pdf"})]}));
   }catch(e){return false}
 }
+function downloadPdfBlob(blob,name){
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);a.download=name;
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
 async function handlePdf(r,share){
   if(UI.pdfBusy)return;
   UI.pdfBusy=r.id;UI.msg="";UI.err="";render();
+  let blob=null,name="";
   try{
     await flushSave();
-    const blob=await generatePdfBlob(r);
-    const name=pdfFilename(r);
-    if(share&&canSharePdfFile()){
-      const file=new File([blob],name,{type:"application/pdf"});
-      if(navigator.canShare({files:[file]})){
-        await navigator.share({files:[file],title:name,text:"Laudo OLDSERV "+r.number});
-        setMsg("PDF compartilhado: "+name);
-      }else throw new Error("compartilhamento de arquivo não suportado");
-    }else{
-      const a=document.createElement("a");
-      a.href=URL.createObjectURL(blob);a.download=name;
-      document.body.appendChild(a);a.click();a.remove();
-      setTimeout(()=>URL.revokeObjectURL(a.href),4000);
-      setMsg("PDF gerado e baixado: "+name);
-    }
+    blob=await generatePdfBlob(r);
+    name=pdfFilename(r);
   }catch(e){
-    if(e&&e.name==="AbortError")setMsg("Compartilhamento cancelado. O PDF não foi enviado.");
-    else setErr("Não foi possível gerar o PDF neste aparelho. Tente de novo ou use Imprimir / salvar PDF como alternativa. Nenhum dado foi alterado.");
+    UI.pdfBusy="";
+    setErr("Não foi possível gerar o PDF neste aparelho. Tente de novo ou use Imprimir / salvar PDF como alternativa. Nenhum dado foi alterado.");
+    render();return;
+  }
+  if(!share){
+    downloadPdfBlob(blob,name);
+    setMsg("PDF gerado e baixado: "+name);
+    UI.pdfBusy="";render();return;
+  }
+  const file=new File([blob],name,{type:"application/pdf"});
+  let canShare=false;
+  try{canShare=!!(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]}))}catch(e){canShare=false}
+  if(!canShare){
+    downloadPdfBlob(blob,name);
+    setMsg("Compartilhamento indisponível neste navegador; PDF baixado: "+name);
+    UI.pdfBusy="";render();return;
+  }
+  try{
+    await navigator.share({files:[file],title:name,text:"Laudo OLDSERV "+r.number});
+    setMsg("PDF compartilhado: "+name);
+  }catch(e){
+    if(e&&e.name==="AbortError"){
+      setMsg("Compartilhamento cancelado — nenhum arquivo foi enviado.");
+    }else{
+      downloadPdfBlob(blob,name);
+      setErr("Não foi possível compartilhar o PDF neste navegador; o arquivo foi baixado como alternativa: "+name);
+    }
   }
   UI.pdfBusy="";render();
 }
@@ -1615,7 +1714,12 @@ async function importBackup(input){
     const parsed=JSON.parse(await file.text());
     const data=sanitizeDB(parsed.data||parsed);
     if(!data)throw new Error("formato");
-    if(!confirm("Importar este backup substitui clientes e laudos atuais deste aparelho. Continuar?")){input.value="";return}
+    const okImport=await confirmDialog({
+      title:"Importar backup?",
+      description:"Importar este backup substitui todos os clientes e laudos atuais deste aparelho pelos do arquivo ("+
+        data.clients.length+" cliente(s) e "+data.reports.length+" laudo(s)). Os dados atuais serão substituídos.",
+      confirmLabel:"Importar e substituir"});
+    if(!okImport){input.value="";setMsg("Importação cancelada. Os dados atuais foram mantidos.");render();return}
     const previous=DB;
     DB=data;
     if(!(await saveNow())){DB=previous;await saveNow();throw new Error("storage")}
@@ -1650,20 +1754,35 @@ document.addEventListener("click",e=>{
   else if(a==="cancel-client"){UI.showClientForm=false;render()}
   else if(a==="delete-client"){
     const c=clientById(id);
-    if(c&&confirm("Apagar o cliente "+c.name+"? Os laudos dele são mantidos, sem vínculo.")){
-      DB.clients=DB.clients.filter(x=>x.id!==id);
-      DB.reports.forEach(r=>{if(r.clientId===id)r.clientId=""});
-      saveDB();setMsg("Cliente apagado. Laudos mantidos sem vínculo.");
+    if(c){
+      const n=DB.reports.filter(r=>r.clientId===id).length;
+      confirmDialog({
+        title:"Apagar cliente?",
+        description:"Apagar o cliente "+c.name+" deste aparelho? "+
+          (n?n+" laudo(s) vinculado(s) serão mantidos, sem vínculo com o cliente.":"Nenhum laudo está vinculado a ele."),
+        confirmLabel:"Apagar cliente"
+      }).then(ok=>{
+        if(!ok)return;
+        DB.clients=DB.clients.filter(x=>x.id!==id);
+        DB.reports.forEach(r=>{if(r.clientId===id)r.clientId=""});
+        saveDB();setMsg("Cliente apagado. Laudos mantidos sem vínculo.");render();
+      });
     }
-    render();
   }
   else if(a==="delete-report"){
     const r=reportById(id);
-    if(r&&confirm("Apagar o laudo "+r.number+" deste aparelho?")){
-      DB.reports=DB.reports.filter(x=>x.id!==id);saveDB();
-      UI.view="laudos";setMsg("Laudo apagado deste aparelho.");
+    if(r){
+      confirmDialog({
+        title:"Apagar laudo?",
+        description:"Apagar o laudo "+r.number+" ("+typeName(r.type)+", revisão "+r.revision+") deste aparelho? "+
+          "Checklist, fotos, leituras e transcrições dele serão apagados. Isso não pode ser desfeito sem um backup.",
+        confirmLabel:"Apagar laudo"
+      }).then(ok=>{
+        if(!ok)return;
+        DB.reports=DB.reports.filter(x=>x.id!==id);saveDB();
+        UI.view="laudos";setMsg("Laudo apagado deste aparelho.");render();
+      });
     }
-    render();
   }
   else if(a==="set-status"){
     const r=reportById(id);if(r){r.status=el.dataset.status;touch(r,"Estado alterado para "+STATUS[r.status]+".");setMsg("Estado atualizado: "+STATUS[r.status]+".")}
@@ -1750,7 +1869,15 @@ document.addEventListener("click",e=>{
     render();
   }
   else if(a==="load-example")loadExample();
-  else if(a==="delete-examples"){if(confirm("Apagar todos os dados marcados como exemplo?"))deleteExamples();else render()}
+  else if(a==="delete-examples"){
+    const n=DB.reports.filter(r=>r.example).length+DB.clients.filter(c=>c.example).length;
+    confirmDialog({
+      title:"Apagar exemplos?",
+      description:n?"Apagar "+n+" registro(s) marcado(s) como exemplo deste aparelho? Clientes e laudos reais não são afetados."
+                   :"Não há registros de exemplo neste aparelho. Nada será apagado.",
+      confirmLabel:"Apagar exemplos"
+    }).then(ok=>{if(ok)deleteExamples()});
+  }
   else if(a==="export-backup")exportBackup();
 });
 document.addEventListener("submit",e=>{
