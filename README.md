@@ -3,6 +3,12 @@
 Aplicativo mobile de laudos de segurança contra incêndio com operação por voz.
 Versão estática para GitHub Pages: **sem servidor e sem IA em nuvem**.
 
+Interface modernizada com a skill UI/UX Pro Max (minimalismo funcional +
+profundidade/vidro sutil em cabeçalho e navegação), adaptada à marca OLDSERV
+(grafite + vermelho) e à leitura em campo: superfície de trabalho clara,
+alvos de toque ≥48px, navegação inferior flutuante e painel de voz em
+destaque. Funções, fluxos e dados salvos não mudaram.
+
 ## Como funciona
 
 - O operador fala (reconhecimento de voz pt-BR do navegador, quando disponível)
