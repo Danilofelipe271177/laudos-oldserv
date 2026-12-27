@@ -1,0 +1,1336 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#17191c">
+<meta name="description" content="Laudos OLDSERV — aplicativo mobile de laudos de segurança contra incêndio com operação por voz e dados salvos neste aparelho.">
+<title>Laudos OLDSERV</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+:root{
+  --bg:#f4f5f7;--surface:#fff;--ink:#17191c;--muted:#4b5563;--line:#d8dde3;
+  --graphite:#17191c;--graphite2:#23262b;--red:#c8102e;--red-dark:#9c0c24;
+  --ok:#0f6b3a;--ok-bg:#e6f4ec;--warn:#8a5a00;--warn-bg:#fff3d6;
+  --bad:#b42318;--bad-bg:#fdecea;--info:#175cd3;--info-bg:#eaf1fe;
+  --radius:14px;--shadow:0 1px 3px rgba(16,24,40,.08),0 4px 14px rgba(16,24,40,.06);
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.45}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--info);outline-offset:2px;border-radius:6px}
+svg.ic{width:22px;height:22px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+header.top{position:sticky;top:0;z-index:30;background:var(--graphite);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 12px;display:flex;align-items:center;gap:12px}
+header.top .brand{font-weight:800;letter-spacing:.06em;font-size:19px}
+header.top .brand em{font-style:normal;color:#ff4d5e}
+header.top .sub{font-size:12.5px;color:#c9ced6}
+header.top .sp{flex:1}
+.iconbtn{min-width:48px;min-height:48px;border:1px solid #3a3f46;background:var(--graphite2);color:#fff;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 12px;font-weight:600}
+main{max-width:1180px;margin:0 auto;padding:14px 14px 120px}
+.banner{background:var(--warn-bg);border:1px solid #e5c15c;color:#5c3d00;border-radius:var(--radius);padding:12px 14px;margin:0 0 14px;font-size:14.5px}
+.banner strong{color:#3d2900}
+h1{font-size:24px;margin:4px 0 4px;line-height:1.2}
+h2{font-size:18px;margin:20px 0 10px}
+h3{font-size:16px;margin:16px 0 8px}
+.lead{color:var(--muted);margin:0 0 14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;margin:0 0 12px}
+.grid{display:grid;gap:12px}
+.grid.stats{grid-template-columns:repeat(3,1fr)}
+.grid.stats .card{padding:12px}
+@media(max-width:480px){.grid.stats .card strong{font-size:22px!important}.grid.stats .hint{font-size:12px}}
+@media(min-width:700px){.grid.cols2{grid-template-columns:1fr 1fr}.grid.cols3{grid-template-columns:repeat(3,1fr)}}
+.btn{min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--surface);padding:10px 16px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+.btn:active{transform:translateY(1px)}
+.btn.primary{background:var(--red);border-color:var(--red);color:#fff}
+.btn.primary:hover{background:var(--red-dark)}
+.btn.dark{background:var(--graphite);border-color:var(--graphite);color:#fff}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--info)}
+.btn.danger{color:var(--bad);border-color:#f0b8b2;background:#fff}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.btn.small{min-height:48px;padding:8px 12px;font-size:14.5px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row>.sp{flex:1}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 11px;font-size:13px;font-weight:700;border:1px solid var(--line);background:#eef0f3;color:var(--ink)}
+.pill.ok{background:var(--ok-bg);color:var(--ok);border-color:#a9d8bc}
+.pill.warn{background:var(--warn-bg);color:var(--warn);border-color:#e5c15c}
+.pill.bad{background:var(--bad-bg);color:var(--bad);border-color:#f0b8b2}
+.pill.info{background:var(--info-bg);color:var(--info);border-color:#b3cdf5}
+label.f{display:block;font-weight:700;margin:12px 0 6px;font-size:14.5px}
+input[type=text],input[type=date],input[type=number],input[type=search],input[type=tel],input[type=email],select,textarea{width:100%;min-height:48px;border:1px solid #aeb6c0;border-radius:12px;padding:10px 12px;background:#fff}
+textarea{min-height:96px;resize:vertical}
+.hint{font-size:13.5px;color:var(--muted);margin:6px 0 0}
+.err{background:var(--bad-bg);border:1px solid #f0b8b2;color:var(--bad);border-radius:12px;padding:12px 14px;margin:12px 0;font-weight:600}
+.okmsg{background:var(--ok-bg);border:1px solid #a9d8bc;color:var(--ok);border-radius:12px;padding:12px 14px;margin:12px 0;font-weight:600}
+.empty{border:1.5px dashed #aeb6c0;border-radius:var(--radius);padding:26px 18px;text-align:center;color:var(--muted);background:#fbfbfc}
+.typecard{text-align:left;width:100%;display:flex;gap:12px;align-items:flex-start}
+.typecard .t{font-weight:800;font-size:16.5px}
+.typecard .d{color:var(--muted);font-size:14px;margin-top:2px}
+nav.bottom{position:fixed;left:0;right:0;bottom:0;z-index:40;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+nav.bottom button{border:0;background:transparent;min-height:56px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12.5px;font-weight:700;color:var(--muted);padding:4px 2px}
+nav.bottom button[aria-current=page]{color:var(--red);background:#fdf0f2}
+nav.bottom button.voice{background:var(--red);color:#fff;border-radius:999px;width:64px;height:64px;min-height:64px;margin:-22px auto 0;box-shadow:0 6px 18px rgba(200,16,46,.35);font-size:12px}
+nav.bottom button.voice svg{width:28px;height:28px}
+nav.bottom button.voice.listening{background:var(--graphite);animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 10px rgba(200,16,46,.18)}}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:none;min-height:48px;border-radius:999px;border:1px solid var(--line);background:#fff;padding:8px 16px;font-weight:700}
+.tabs button[aria-selected=true]{background:var(--graphite);color:#fff;border-color:var(--graphite)}
+.progress{height:10px;background:#e6e9ed;border-radius:999px;overflow:hidden}
+.progress>i{display:block;height:100%;background:var(--ok);border-radius:999px}
+.seg{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:10px 0}
+@media(min-width:700px){.seg{grid-template-columns:repeat(4,1fr)}}
+.seg button{min-height:52px;border-radius:12px;border:1.5px solid #aeb6c0;background:#fff;font-weight:700;padding:8px}
+.seg button[aria-pressed=true][data-r=conforme]{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
+.seg button[aria-pressed=true][data-r=nao_conforme]{background:var(--bad-bg);border-color:var(--bad);color:var(--bad)}
+.seg button[aria-pressed=true][data-r=nao_aplica]{background:#eef0f3;border-color:var(--graphite)}
+.seg button[aria-pressed=true][data-r=nao_verificado]{background:var(--warn-bg);border-color:var(--warn);color:var(--warn)}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:#eef0f3}
+.photogrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.photogrid figure{margin:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
+.photogrid img{width:100%;height:130px;object-fit:cover;display:block;background:#e6e9ed}
+.photogrid figcaption{padding:8px 10px;font-size:13.5px}
+.timer{font-size:44px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.02em;text-align:center;margin:6px 0}
+.wave{display:flex;gap:4px;align-items:center;justify-content:center;height:44px;margin:8px 0}
+.wave i{width:5px;border-radius:3px;background:var(--red);height:10px}
+.listening .wave i{animation:wave 1s ease-in-out infinite}
+.wave i:nth-child(2n){animation-delay:.15s}.wave i:nth-child(3n){animation-delay:.3s}.wave i:nth-child(4n){animation-delay:.45s}
+@keyframes wave{50%{height:38px}}
+.proposal{border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 10px;background:#fbfbfc}
+.proposal .src{font-size:13.5px;color:var(--muted);border-left:3px solid var(--red);padding:2px 0 2px 10px;margin:8px 0}
+canvas.sig{width:100%;height:170px;border:1.5px dashed #aeb6c0;border-radius:12px;background:#fff;touch-action:none}
+.layout{display:grid;gap:16px}
+@media(min-width:1024px){.layout{grid-template-columns:minmax(0,1fr) 340px;align-items:start}.layout aside{position:sticky;top:84px}}
+.doc{background:#fff;border:1px solid var(--line);border-radius:6px;padding:26px 22px;box-shadow:var(--shadow)}
+.doc .dochead{border-bottom:3px solid var(--red);padding-bottom:12px;margin-bottom:16px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.doc .wm{border:2px solid var(--warn);color:var(--warn);font-weight:800;border-radius:8px;padding:8px 12px;text-align:center;margin:14px 0;text-transform:uppercase;font-size:13px;letter-spacing:.04em}
+.doc img.photo{max-width:100%;border-radius:8px;border:1px solid var(--line)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media print{
+  header.top,nav.bottom,.noprint,.banner,.tabs,.layout aside,main>h1,main>.lead{display:none!important}
+  .layout{display:block}
+  body{background:#fff}main{padding:0;max-width:none}
+  .doc{border:0;box-shadow:none;border-radius:0;padding:0}
+  @page{size:A4;margin:16mm 14mm}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div>
+    <div class="brand">OLD<em>SERV</em></div>
+    <div class="sub">Laudos de segurança contra incêndio</div>
+  </div>
+  <div class="sp"></div>
+  <button class="iconbtn" data-action="go" data-view="ajuda" aria-label="Ajuda e limites do aplicativo">
+    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.3A2.6 2.6 0 1 1 12 12.4V14"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/></svg>
+    Ajuda
+  </button>
+</header>
+<main id="app" aria-live="polite"></main>
+<nav class="bottom" id="bottomnav" aria-label="Navegação principal"></nav>
+<script>
+"use strict";
+/* ============ utilidades ============ */
+const $=(s,r=document)=>r.querySelector(s);
+const $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const todayISO=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const fmtDate=iso=>{if(!iso)return"—";const p=String(iso).slice(0,10).split("-");return p.length===3?p[2]+"/"+p[1]+"/"+p[0]:iso};
+const fmtDT=iso=>{if(!iso)return"—";const d=new Date(iso);return isNaN(d)?iso:d.toLocaleString("pt-BR")};
+const fmtNum=n=>(n===null||n===undefined||n==="")?"—":String(n).replace(".",",");
+const norm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+const ICONS={
+  home:'<path d="M4 11 12 4l8 7"/><path d="M6 9.5V20h12V9.5"/>',
+  doc:'<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M9.5 12h5M9.5 16h5"/>',
+  mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/>',
+  users:'<circle cx="9" cy="8" r="3.2"/><path d="M3.5 20c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 15.2c2.2.3 3.6 1.9 4 4.3"/>',
+  cal:'<rect x="4" y="5.5" width="16" height="15" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  cam:'<path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13.5" r="3.4"/>',
+  check:'<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  warn:'<path d="M12 4 21 20H3z"/><path d="M12 10v4.5"/><circle cx="12" cy="17.3" r=".6" fill="currentColor"/>',
+  back:'<path d="M14.5 5 8 12l6.5 7"/>',
+  trash:'<path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13"/>',
+  print:'<path d="M7 8V4h10v4"/><rect x="4" y="8" width="16" height="8" rx="2"/><path d="M7 13h10v7H7z"/>',
+  download:'<path d="M12 4v11M7 11l5 5 5-5"/><path d="M5 20h14"/>',
+  upload:'<path d="M12 15V4M7 8l5-5 5 5"/><path d="M5 20h14"/>',
+  play:'<path d="M7 5l12 7-12 7z"/>',
+  pause:'<path d="M8 5v14M16 5v14"/>'
+};
+const icon=n=>'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">'+(ICONS[n]||"")+"</svg>";
+
+/* ============ modelos provisórios ============ */
+const TYPES=[
+ {id:"avcb",name:"AVCB/CLCB — relatório de vistoria",desc:"Apoio ao processo no Corpo de Bombeiros",active:false,note:"Em breve"},
+ {id:"spda",name:"SPDA",desc:"Inspeção do sistema de proteção contra descargas atmosféricas",active:true},
+ {id:"lt41",name:"LT41",desc:"Modelo a confirmar com a OLDSERV",active:false,note:"Modelo a confirmar"},
+ {id:"aceitacao",name:"Aceitação do sistema de combate a incêndio",desc:"Comissionamento: bombas, hidrantes, alarme, extintores e sinalização",active:true},
+ {id:"gas",name:"Estanqueidade de gás",desc:"Rede de GLP/GN",active:false,note:"Em breve"},
+ {id:"mangueiras",name:"Estanqueidade de mangueiras",desc:"Ensaio por mangueira/TAG",active:false,note:"Em breve"},
+ {id:"hidrantes",name:"Estanqueidade da rede de hidrantes",desc:"Ensaio de pressão da rede",active:true},
+ {id:"sprinklers",name:"Estanqueidade da rede de sprinklers",desc:"Ensaio de pressão da rede",active:false,note:"Em breve"},
+ {id:"manutencao",name:"Manutenção das medidas de combate a incêndio",desc:"Preventiva/corretiva periódica",active:false,note:"Em breve"}
+];
+const typeName=id=>(TYPES.find(t=>t.id===id)||{}).name||id;
+const CHECKLISTS={
+ spda:["Documentação e projeto do SPDA conferidos","Captores e malha de captação íntegros","Condutores de descida íntegros e fixados","Conexões e emendas sem corrosão aparente","Caixas de inspeção acessíveis e identificadas","Continuidade elétrica verificada","Resistência de aterramento medida (quando aplicável)","Equipotencialização e DPS verificados","Alterações na cobertura desde a última inspeção","Limitações do que não foi possível verificar registradas"],
+ hidrantes:["Abrigos de hidrante acessíveis e sinalizados","Mangueiras íntegras, acondicionadas e identificadas (TAG)","Esguichos presentes e compatíveis","Válvulas e registros operantes","Bomba principal partiu (automática/manual)","Bomba reserva partiu (automática/manual)","Reserva de incêndio conferida","Sem vazamento aparente nos trechos inspecionados","Ensaio de pressão da rede realizado","Sinalização e iluminação dos pontos conferidas"],
+ aceitacao:["Instalação conferida com o projeto aprovado","Reserva de incêndio e reservatório conferidos","Bomba principal testada em operação","Bomba reserva testada em operação","Hidrantes testados (abertura e jato)","Mangueiras e esguichos completos nos abrigos","Detecção e alarme testados","Extintores instalados, sinalizados e dentro da validade","Iluminação de emergência testada","Sinalização de emergência e rotas de fuga conferidas","Ensaio de pressão/estanqueidade registrado","Pendências e retestes registrados"]
+};
+const RESULTS={conforme:"Conforme",nao_conforme:"Não conforme",nao_aplica:"Não se aplica",nao_verificado:"Não verificado"};
+const STATUS={rascunho:"Rascunho",revisao:"Aguardando revisão",assinado:"Assinado",vencido:"Vencido"};
+
+/* ============ estado local versionado ============ */
+const LS_KEY="oldserv-laudos-pages-v1";
+let DB={version:1,seq:0,clients:[],reports:[]};
+let saveError="";
+function sanitizeDB(p){
+  if(!p||p.version!==1||!Array.isArray(p.clients)||!Array.isArray(p.reports))return null;
+  const out={version:1,seq:Number(p.seq)||0,clients:[],reports:[]};
+  for(const c of p.clients){if(c&&typeof c==="object"&&c.id&&c.name)out.clients.push(Object.assign(
+    {building:"",address:"",occupation:"",contact:"",notes:"",example:false},c));}
+  for(const r of p.reports){if(!r||typeof r!=="object"||!r.id||!r.type)continue;
+    const base=newReportShape(r.type);
+    out.reports.push(Object.assign(base,r,{
+      fields:Object.assign(base.fields,r.fields||{}),
+      checklist:Array.isArray(r.checklist)?r.checklist:base.checklist,
+      nonconformities:Array.isArray(r.nonconformities)?r.nonconformities:[],
+      readings:Array.isArray(r.readings)?r.readings:[],
+      photos:Array.isArray(r.photos)?r.photos.filter(x=>x&&typeof x.dataUrl==="string"&&x.dataUrl.startsWith("data:image/")):[],
+      transcripts:Array.isArray(r.transcripts)?r.transcripts:[],
+      history:Array.isArray(r.history)?r.history:[],
+      signature:(typeof r.signature==="string"&&r.signature.startsWith("data:image/"))?r.signature:""}));
+  }
+  return out;
+}
+function newReportShape(type){
+  return{id:uid(),number:"OLD-"+new Date().getFullYear()+"-0000",type,clientId:"",status:"rascunho",
+    revision:1,parentId:"",example:false,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),dueDate:"",
+    fields:{scope:"",limitations:"",methodology:"",instruments:"",conclusion:"",rtName:"",rtReg:"",art:"",
+      pressureInitial:"",pressureFinal:"",pressureUnit:"kgf/cm²",testDurationMin:"",instrumentTag:"",observations:""},
+    checklist:(CHECKLISTS[type]||[]).map(label=>({id:uid(),label,result:"",reason:"",obs:"",tag:""})),
+    nonconformities:[],readings:[],photos:[],transcripts:[],history:[],signature:"",signedAt:""};
+}
+function loadDB(){
+  try{const raw=localStorage.getItem(LS_KEY);if(raw){const p=sanitizeDB(JSON.parse(raw));if(p)DB=p;}}
+  catch(e){saveError="Não foi possível ler os dados salvos neste aparelho."}
+}
+function saveDB(){
+  try{localStorage.setItem(LS_KEY,JSON.stringify(DB));saveError="";return true}
+  catch(e){
+    saveError="Armazenamento deste aparelho cheio ou indisponível. Exporte um backup e apague fotos/laudos antigos. Nada foi apagado automaticamente.";
+    return false;
+  }
+}
+const clientById=id=>DB.clients.find(c=>c.id===id);
+const reportById=id=>DB.reports.find(r=>r.id===id);
+function reportStatus(r){
+  if(r.status==="assinado"&&r.dueDate&&r.dueDate<todayISO())return"vencido";
+  return r.status||"rascunho";
+}
+function newReport(type,clientId){
+  DB.seq+=1;
+  const r={id:uid(),number:"OLD-"+new Date().getFullYear()+"-"+String(DB.seq).padStart(4,"0"),
+    type,clientId:clientId||"",status:"rascunho",revision:1,parentId:"",example:false,
+    createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),dueDate:"",
+    fields:{scope:"",limitations:"",methodology:"",instruments:"",conclusion:"",
+      rtName:"",rtReg:"",art:"",pressureInitial:"",pressureFinal:"",pressureUnit:"kgf/cm²",
+      testDurationMin:"",instrumentTag:"",observations:""},
+    checklist:(CHECKLISTS[type]||[]).map(label=>({id:uid(),label,result:"",reason:"",obs:"",tag:""})),
+    nonconformities:[],readings:[],photos:[],transcripts:[],
+    history:[{at:new Date().toISOString(),event:"Laudo criado (modelo provisório)."}],
+    signature:"",signedAt:""};
+  DB.reports.unshift(r);saveDB();return r;
+}
+function touch(r,event){
+  r.updatedAt=new Date().toISOString();
+  if(event)r.history.push({at:r.updatedAt,event});
+  saveDB();
+}
+
+/*PARSER_START*/
+/* ============ interpretador local (português) ============ */
+const NUMWORDS={zero:0,um:1,uma:1,dois:2,duas:2,tres:3,quatro:4,cinco:5,seis:6,sete:7,oito:8,nove:9,
+ dez:10,onze:11,doze:12,treze:13,quatorze:14,catorze:14,quinze:15,dezesseis:16,dezessete:17,dezoito:18,dezenove:19,
+ vinte:20,trinta:30,quarenta:40,cinquenta:50,sessenta:60,setenta:70,oitenta:80,noventa:90,
+ cem:100,cento:100,duzentos:200,trezentos:300,quatrocentos:400,quinhentos:500,seiscentos:600,setecentos:700,oitocentos:800,novecentos:900,mil:1000};
+function parsePtNumber(text){
+  if(text===null||text===undefined)return null;
+  let t=norm(String(text)).trim().replace(/\s+/g," ");
+  if(!t)return null;
+  const digit=t.match(/-?\d+(?:[.,]\d+)?/);
+  if(digit&&/^[\d.,\s-]+$/.test(t))return parseFloat(digit[0].replace(",","."));
+  let dec=null;
+  const dm=t.match(/\b(?:virgula|ponto)\s+(.+)$/);
+  if(dm){const frac=dm[1].trim().split(/\s+/).filter(w=>w!=="e");
+    if(frac.length===1&&/^\d+$/.test(frac[0]))dec=parseFloat("0."+frac[0]);
+    else if(frac.every(w=>NUMWORDS[w]!==undefined&&NUMWORDS[w]<10))dec=parseFloat("0."+frac.map(w=>NUMWORDS[w]).join(""));
+    t=t.slice(0,dm.index).trim();}
+  if(/^-?\d+(?:[.,]\d+)?$/.test(t))return parseFloat(t.replace(",","."))+(dec||0);
+  const words=t.split(/\s+/).filter(w=>w!=="e");
+  if(!words.length||words.some(w=>NUMWORDS[w]===undefined))return null;
+  let total=0,cur=0;
+  for(const w of words){const v=NUMWORDS[w];
+    if(v===1000){cur=(cur||1)*1000;total+=cur;cur=0}
+    else cur+=v;}
+  return total+cur+(dec||0);
+}
+const NUMPAT="(?:\\d+(?:[.,]\\d+)?|(?:zero|uma?|duas?|tres|quatro|cinco|seis|sete|oito|nove|dez|onze|doze|treze|quatorze|catorze|quinze|dezesseis|dezessete|dezoito|dezenove|vinte|trinta|quarenta|cinquenta|sessenta|setenta|oitenta|noventa|cem|cento|duzentos|trezentos|quatrocentos|quinhentos|seiscentos|setecentos|oitocentos|novecentos|mil)(?:\\s+e\\s+(?:uma?|duas?|tres|quatro|cinco|seis|sete|oito|nove|dez|onze|doze|treze|quatorze|catorze|quinze|dezesseis|dezessete|dezoito|dezenove|vinte|trinta|quarenta|cinquenta|sessenta|setenta|oitenta|noventa))*(?:\\s+(?:virgula|ponto)\\s+(?:\\d+|zero|uma?|duas?|tres|quatro|cinco|seis|sete|oito|nove)(?:\\s+(?:zero|uma?|duas?|tres|quatro|cinco|seis|sete|oito|nove))*)?)";
+function sentenceOf(text,idx){
+  const parts=String(text).split(/(?<=[.!?;])\s+|\n+/);
+  let acc=0;
+  for(const p of parts){if(idx>=acc&&idx<=acc+p.length+1)return p.trim();acc+=p.length+1}
+  return String(text).trim().slice(0,240);
+}
+function unitOf(s){
+  const t=norm(s);
+  if(/kgf|quilo|kg por|kgf por/.test(t))return"kgf/cm²";
+  if(/\bbar\b/.test(t))return"bar";
+  if(/kpa|quilopascal/.test(t))return"kPa";
+  if(/\bmca\b|metros de coluna/.test(t))return"mca";
+  if(/\bpsi\b/.test(t))return"psi";
+  return"";
+}
+function interpretTranscript(rawText,reportType,clients){
+  const text=String(rawText||"").trim();
+  const t=norm(text);
+  const proposals=[];const used=new Set();
+  const add=(kind,label,value,extra)=>{const key=kind+"|"+label+"|"+value;
+    if(used.has(key))return;used.add(key);
+    proposals.push(Object.assign({id:uid(),kind,label,value:String(value),checked:true,source:"",warning:""},extra||{}))};
+  // cliente existente citado pelo nome
+  (clients||[]).forEach(c=>{if(c.name&&norm(c.name).length>=4&&t.includes(norm(c.name)))
+    add("client","Cliente/edificação",c.id,{display:c.name,source:sentenceOf(text,t.indexOf(norm(c.name)))})});
+  // pressões
+  const pressRe=new RegExp("pressao\\s+(inicial|final|de\\s+inicio|de\\s+termino)?[^0-9a-z]{0,12}?(?:de\\s+|foi\\s+|ficou\\s+em\\s+|em\\s+)?("+NUMPAT+")","g");
+  let m;
+  while((m=pressRe.exec(t))!==null){
+    const val=parsePtNumber(m[2]);if(val===null)continue;
+    const after=text.slice(m.index,m.index+90);
+    const unit=unitOf(after);
+    const which=/final|termino/.test(m[1]||"")?"pressureFinal":"pressureInitial";
+    add("field",which==="pressureFinal"?"Pressão final":"Pressão inicial",val,
+      {field:which,unit:unit||"",source:sentenceOf(text,m.index),
+       warning:unit?"":"Unidade não dita — confirme a unidade antes de aplicar."});
+  }
+  // duração do ensaio
+  const durRe=new RegExp("(?:durante|por|tempo(?:\\s+total)?(?:\\s+de|\\s+foi)?|duracao(?:\\s+de)?|^)\\s*("+NUMPAT+")\\s*(minutos?|min|horas?|h)\\b");
+  const dm=t.match(durRe);
+  if(dm){const v=parsePtNumber(dm[1]);if(v!==null){
+    const minutes=/^h/.test(dm[2])?Math.round(v*60):v;
+    add("field","Tempo do ensaio (minutos)",minutes,{field:"testDurationMin",source:sentenceOf(text,dm.index)});}}
+  // instrumento / manômetro com TAG
+  const inst=t.match(/(manometro|instrumento|terrometro|terrometro|multimetro|medidor)\s*(?:tag\s*)?([a-z]{1,3}-?\d{1,3})?/);
+  if(inst&&inst[2])add("field","Instrumento (TAG)",inst[2].toUpperCase(),
+    {field:"instrumentTag",source:sentenceOf(text,inst.index)});
+  else if(inst)add("field","Instrumento citado",inst[1],{field:"instruments",source:sentenceOf(text,inst.index),
+    warning:"TAG do instrumento não dita — confirme ou complete."});
+  // TAGs de equipamentos + contexto
+  const tagRe=/\b([a-z]{1,3}-\d{1,3})\b/g;const seenTags=new Set();
+  while((m=tagRe.exec(t))!==null){
+    const tag=m[1].toUpperCase();
+    if(seenTags.has(tag))continue;seenTags.add(tag);
+    const sent=text.slice(Math.max(0,m.index-70),m.index+90).trim();const sn=norm(sent);
+    if(/manometro|instrumento/.test(norm(text.slice(Math.max(0,m.index-25),m.index))))continue;
+    if(/desgaste|rompid|quebrad|vazando|vazamento|corroid|danificad|vencid|faltando|obstruid|pintad|solto|inoperante/.test(sn))
+      add("nonconformity","Não conformidade — "+tag,sent,{tag,source:sent});
+    else if(/conforme|integro|ok|funcionando|operante/.test(sn))
+      add("checklist","Item conforme — "+tag,"conforme",{tag,match:tag,source:sent});
+    else add("observation","Observação — "+tag,sent,{tag,source:sent});
+  }
+  // itens por palavra-chave
+  const KEYITEMS=[
+    [/sem vazamento|nenhum vazamento|nao (?:ha|havia|foi visto) vazamento/,"vazamento","conforme"],
+    [/vazamento (?:no|na|em|aparente)/,"vazamento","nao_conforme"],
+    [/bomba principal[^.]{0,40}(partiu|funcionou|operou|ligou)/,"bomba principal","conforme"],
+    [/bomba reserva[^.]{0,40}(partiu|funcionou|operou|ligou)/,"bomba reserva","conforme"],
+    [/bomba (?:principal|reserva)[^.]{0,30}(nao partiu|falhou|inoperante)/,"bomba","nao_conforme"],
+    [/abrigo[^.]{0,30}conforme/,"abrigo","conforme"],
+    [/abrigo[^.]{0,30}(obstruid|trancado|sem mangueira|incompleto)/,"abrigo","nao_conforme"],
+    [/alarme[^.]{0,30}(testado|funcionou|conforme|disparou)/,"alarme","conforme"],
+    [/extintor[^.]{0,40}(conforme|validade|instalado|sinalizado)/,"extintor","conforme"],
+    [/iluminacao de emergencia[^.]{0,30}(testada|funcionou|conforme)/,"iluminação","conforme"],
+    [/sinalizacao[^.]{0,30}(conforme|adequada|presente)/,"sinalização","conforme"],
+    [/captores?[^.]{0,30}(integro|conforme|fixado)/,"captor","conforme"],
+    [/descidas?[^.]{0,30}(integra|conforme|fixada|rompida)/,"descida",null],
+    [/continuidade[^.]{0,40}(verificada|medida|conforme|ok)/,"continuidade","conforme"],
+    [/aterramento[^.]{0,40}(medido|verificado|conforme)/,"aterramento","conforme"],
+    [/corrosao/,"conexões","nao_conforme"],
+    [/reserva de incendio[^.]{0,30}(conferida|adequada|cheia)/,"reserva","conforme"]
+  ];
+  for(const [re,match,result] of KEYITEMS){
+    const km=t.match(re);if(!km)continue;
+    let res=result;
+    if(match==="descida")res=/rompida/.test(km[0])?"nao_conforme":"conforme";
+    if(match==="vazamento"&&result==="nao_conforme"&&/sem vazamento|nenhum/.test(t))continue;
+    add("checklist","Checklist — "+match,res,{match,source:sentenceOf(text,km.index)});
+  }
+  // observação geral quando nada estruturado foi achado
+  if(!proposals.length&&text)
+    add("observation","Observação do operador",text,{source:text,
+      warning:"Nada estruturado foi reconhecido; confira o texto antes de aplicar como observação."});
+  // pendências (nunca inventar)
+  const pendings=[];
+  const has=k=>proposals.some(p=>p.field===k);
+  if(reportType==="hidrantes"||reportType==="aceitacao"){
+    if(has("pressureInitial")&&!has("pressureFinal"))pendings.push({field:"pressureFinal",question:"Falta a pressão final do ensaio. Qual foi?"});
+    if(has("pressureInitial")&&!has("testDurationMin"))pendings.push({field:"testDurationMin",question:"Falta o tempo total do ensaio. Quantos minutos?"});
+    if(!has("pressureInitial"))pendings.push({field:"pressureInitial",question:"A pressão inicial não foi dita. Qual foi, com a unidade?"});
+  }
+  if(reportType==="spda"&&!proposals.some(p=>p.match==="continuidade"))
+    pendings.push({field:"obsContinuidade",question:"A continuidade elétrica foi verificada? Diga o resultado ou registre como não verificado no checklist."});
+  return{proposals,pendings};
+}
+/*PARSER_END*/
+
+/* ============ interface ============ */
+let UI={view:"hoje",reportId:"",tab:"resumo",search:"",filter:"todos",msg:"",err:"",
+  showClientForm:false,editClientId:"",sigData:"",
+  voice:{state:"idle",transcript:"",proposals:null,pendings:[],reportId:"",error:""},
+  timer:{running:false,elapsed:0,startedAt:0,int:null}};
+const app=$("#app");
+function bannerHTML(){
+  return '<div class="banner" role="note"><strong>Dados salvos só neste aparelho/navegador.</strong> '+
+  'Faça backup em Ajuda. <strong>Modelos provisórios</strong>, sem validade oficial até validação do responsável técnico. '+
+  'Interpretação assistida local: confira sempre a tela “O que a IA entendeu”.</div>';
+}
+function statusPill(r){
+  const s=reportStatus(r);
+  const cls=s==="assinado"?"ok":s==="vencido"?"bad":s==="revisao"?"warn":"info";
+  return '<span class="pill '+cls+'">'+esc(STATUS[s])+"</span>";
+}
+function clientName(r){const c=clientById(r.clientId);return c?c.name:"Sem cliente vinculado"}
+function renderNav(){
+  const items=[["hoje","Hoje","home"],["laudos","Laudos","doc"],["falar","Falar","mic"],["clientes","Clientes","users"],["vencimentos","Vencimentos","cal"]];
+  $("#bottomnav").innerHTML=items.map(([v,label,ic])=>{
+    const cur=(UI.view===v||(v==="laudos"&&UI.view==="laudo"))?' aria-current="page"':"";
+    const cls=v==="falar"?' class="voice'+(UI.voice.state==="listening"?" listening":"")+'"':"";
+    return '<button'+cls+cur+' data-action="go" data-view="'+v+'" aria-label="'+label+'">'+icon(ic)+"<span>"+label+"</span></button>";
+  }).join("");
+}
+function render(){
+  renderNav();
+  let html=bannerHTML();
+  if(UI.err)html+='<div class="err" role="alert">'+esc(UI.err)+"</div>";
+  if(saveError)html+='<div class="err" role="alert">'+esc(saveError)+"</div>";
+  if(UI.msg)html+='<div class="okmsg" role="status">'+esc(UI.msg)+"</div>";
+  const views={hoje:vHoje,laudos:vLaudos,laudo:vLaudo,falar:vFalar,clientes:vClientes,vencimentos:vVencimentos,ajuda:vAjuda};
+  html+=(views[UI.view]||vHoje)();
+  app.innerHTML=html;
+  initSignature();
+}
+function typeCardsHTML(){
+  return '<div class="grid cols2">'+TYPES.map(t=>{
+    if(t.active)return '<button class="card typecard" data-action="new-report" data-type="'+t.id+'">'+icon("doc")+
+      '<span><span class="t">'+esc(t.name)+'</span><span class="d" style="display:block">'+esc(t.desc)+'</span>'+
+      '<span class="pill warn" style="margin-top:8px">Modelo provisório</span></span></button>';
+    return '<button class="card typecard" disabled aria-disabled="true">'+icon("doc")+
+      '<span><span class="t">'+esc(t.name)+'</span><span class="d" style="display:block">'+esc(t.desc)+'</span>'+
+      '<span class="pill" style="margin-top:8px">'+esc(t.note)+"</span></span></button>";
+  }).join("")+"</div>";
+}
+function reportCard(r){
+  const done=r.checklist.filter(i=>i.result).length;
+  return '<article class="card"><div class="row"><strong>'+esc(r.number)+'</strong>'+statusPill(r)+
+    (r.example?'<span class="pill warn">Exemplo</span>':"")+'<span class="sp"></span>'+
+    '<span class="hint">Rev. '+r.revision+"</span></div>"+
+    "<h3 style='margin:8px 0 2px'>"+esc(typeName(r.type))+"</h3>"+
+    '<p class="hint" style="margin:0">'+esc(clientName(r))+" · atualizado "+esc(fmtDT(r.updatedAt))+
+    (r.dueDate?" · vence "+esc(fmtDate(r.dueDate)):"")+"</p>"+
+    '<p class="hint">Checklist '+done+"/"+r.checklist.length+" itens respondidos</p>"+
+    '<div class="progress" aria-hidden="true"><i style="width:'+(r.checklist.length?Math.round(done/r.checklist.length*100):0)+'%"></i></div>'+
+    '<div class="row" style="margin-top:12px"><button class="btn primary" data-action="open-report" data-id="'+r.id+'">Abrir laudo</button>'+
+    '<button class="btn" data-action="open-voice" data-id="'+r.id+'">'+icon("mic")+" Falar</button></div></article>";
+}
+function vHoje(){
+  const due=DB.reports.filter(r=>r.dueDate&&reportStatus(r)!=="vencido").sort((a,b)=>a.dueDate.localeCompare(b.dueDate)).slice(0,3);
+  const overdue=DB.reports.filter(r=>reportStatus(r)==="vencido");
+  let h="<h1>Hoje</h1><p class='lead'>Fale em campo, confira o que a IA entendeu e gere o laudo.</p>";
+  h+='<div class="grid stats">'+
+    '<div class="card"><strong style="font-size:28px">'+DB.reports.length+'</strong><div class="hint">laudos neste aparelho</div></div>'+
+    '<div class="card"><strong style="font-size:28px">'+DB.clients.length+'</strong><div class="hint">clientes/edificações</div></div>'+
+    '<div class="card"><strong style="font-size:28px">'+overdue.length+'</strong><div class="hint">vencidos</div></div></div>';
+  if(!DB.reports.length&&!DB.clients.length){
+    h+='<div class="empty"><h2 style="margin-top:0">Comece vazio, sem dado fictício</h2>'+
+      "<p>Cadastre um cliente ou crie o primeiro laudo. Se quiser só conhecer o fluxo, carregue o exemplo declarado — ele pode ser apagado depois.</p>"+
+      '<div class="row" style="justify-content:center"><button class="btn primary" data-action="load-example">Carregar exemplo declarado</button>'+
+      '<button class="btn" data-action="go" data-view="clientes">Cadastrar cliente</button></div></div>';
+  }
+  h+="<h2>Novo laudo</h2>"+typeCardsHTML();
+  if(due.length){h+="<h2>Vencimentos próximos</h2>"+due.map(reportCard).join("")}
+  if(DB.reports.length){h+="<h2>Laudos recentes</h2>"+DB.reports.slice(0,5).map(reportCard).join("")}
+  return h;
+}
+function vLaudos(){
+  let list=DB.reports.slice();
+  if(UI.filter!=="todos")list=list.filter(r=>reportStatus(r)===UI.filter);
+  if(UI.search){const q=norm(UI.search);
+    list=list.filter(r=>norm(r.number+" "+typeName(r.type)+" "+clientName(r)).includes(q));}
+  let h="<h1>Laudos</h1><p class='lead'>Busque, filtre e abra para continuar de onde parou.</p>";
+  h+='<label class="f" for="q">Buscar</label><input id="q" type="search" data-bind="search" value="'+esc(UI.search)+'" placeholder="Número, tipo ou cliente">';
+  h+='<label class="f" for="flt">Estado</label><select id="flt" data-bind="filter">'+
+    [["todos","Todos"],["rascunho","Rascunho"],["revisao","Aguardando revisão"],["assinado","Assinado"],["vencido","Vencido"]]
+    .map(([v,l])=>'<option value="'+v+'"'+(UI.filter===v?" selected":"")+">"+l+"</option>").join("")+"</select>";
+  h+="<h2>Novo laudo</h2>"+typeCardsHTML();
+  h+="<h2>"+list.length+" laudo(s)</h2>";
+  h+=list.length?list.map(reportCard).join(""):'<div class="empty">Nenhum laudo encontrado neste aparelho.</div>';
+  return h;
+}
+function clientFormHTML(c){
+  c=c||{id:"",name:"",building:"",address:"",occupation:"",contact:"",notes:""};
+  return '<form class="card" data-form="client"><input type="hidden" name="id" value="'+esc(c.id)+'">'+
+   '<h2 style="margin-top:0">'+(c.id?"Editar cliente":"Novo cliente/edificação")+"</h2>"+
+   '<label class="f">Nome do cliente/condomínio/empresa *</label><input name="name" type="text" required value="'+esc(c.name)+'">'+
+   '<label class="f">Edificação/local</label><input name="building" type="text" value="'+esc(c.building)+'">'+
+   '<label class="f">Endereço</label><input name="address" type="text" value="'+esc(c.address)+'">'+
+   '<label class="f">Ocupação/uso</label><input name="occupation" type="text" value="'+esc(c.occupation)+'">'+
+   '<label class="f">Contato no local</label><input name="contact" type="text" value="'+esc(c.contact)+'">'+
+   '<label class="f">Observações</label><textarea name="notes">'+esc(c.notes)+"</textarea>"+
+   '<div class="row" style="margin-top:14px"><button class="btn primary" type="submit">Salvar cliente</button>'+
+   '<button class="btn" type="button" data-action="cancel-client">Cancelar</button></div></form>';
+}
+function vClientes(){
+  let h="<h1>Clientes</h1><p class='lead'>Cadastro salvo só neste aparelho.</p>";
+  if(UI.showClientForm)h+=clientFormHTML(clientById(UI.editClientId));
+  else h+='<p><button class="btn primary" data-action="new-client">'+icon("plus")+" Novo cliente</button></p>";
+  if(!DB.clients.length)h+='<div class="empty">Nenhum cliente cadastrado ainda.</div>';
+  h+=DB.clients.map(c=>{
+    const n=DB.reports.filter(r=>r.clientId===c.id).length;
+    return '<article class="card"><div class="row"><strong>'+esc(c.name)+"</strong>"+
+      (c.example?'<span class="pill warn">Exemplo</span>':"")+'</div>'+
+      '<p class="hint">'+esc([c.building,c.address,c.occupation].filter(Boolean).join(" · ")||"Sem detalhes")+"</p>"+
+      '<p class="hint">'+n+" laudo(s) vinculado(s)</p>"+
+      '<div class="row"><button class="btn small" data-action="edit-client" data-id="'+c.id+'">Editar</button>'+
+      '<button class="btn small danger" data-action="delete-client" data-id="'+c.id+'">Apagar</button></div></article>';
+  }).join("");
+  return h;
+}
+function vVencimentos(){
+  const list=DB.reports.filter(r=>r.dueDate).sort((a,b)=>a.dueDate.localeCompare(b.dueDate));
+  let h="<h1>Vencimentos</h1><p class='lead'>Ordenados pelo prazo. Vencido aparece nomeado em texto, não só em cor.</p>";
+  if(!list.length)h+='<div class="empty">Nenhum laudo com data de vencimento/próxima inspeção.</div>';
+  h+=list.map(r=>{
+    const over=r.dueDate<todayISO();
+    return '<article class="card"><div class="row"><strong>'+esc(fmtDate(r.dueDate))+"</strong>"+
+      (over?'<span class="pill bad">Vencido</span>':'<span class="pill ok">Dentro do prazo</span>')+statusPill(r)+"</div>"+
+      "<h3 style='margin:8px 0 2px'>"+esc(typeName(r.type))+" · "+esc(r.number)+"</h3>"+
+      '<p class="hint">'+esc(clientName(r))+"</p>"+
+      '<button class="btn" data-action="open-report" data-id="'+r.id+'">Abrir laudo</button></article>';
+  }).join("");
+  return h;
+}
+function vAjuda(){
+  const kb=Math.round((localStorage.getItem(LS_KEY)||"").length/1024);
+  return "<h1>Ajuda e limites</h1>"+
+  '<div class="card"><h2 style="margin-top:0">Como funciona</h2>'+
+  "<p>O operador fala, a <strong>interpretação assistida local</strong> (neste aparelho, sem IA em nuvem) transforma a fala em campos propostos e a tela <strong>“O que a IA entendeu”</strong> mostra cada valor com o trecho da fala de origem. Nada é aplicado sem confirmação e nada é inventado: o que não foi dito vira pendência.</p>"+
+  "<p>Quem aprova a conclusão e assina é o responsável técnico. AVCB/CLCB quem emite é o Corpo de Bombeiros; este app gera o laudo/relatório técnico de apoio.</p></div>"+
+  '<div class="card"><h2 style="margin-top:0">Dados neste aparelho</h2>'+
+  "<p>Clientes, laudos e fotos ficam no armazenamento local deste navegador (aprox. "+kb+" KB usados). Limpar os dados do navegador apaga tudo. Exporte o backup com frequência.</p>"+
+  '<div class="row"><button class="btn primary" data-action="export-backup">'+icon("download")+" Exportar backup JSON</button>"+
+  '<label class="btn" for="importFile">'+icon("upload")+' Importar backup</label>'+
+  '<input id="importFile" class="sr" type="file" accept="application/json,.json" data-action-change="import-backup"></div>'+
+  '<p class="hint">Importar substitui os dados atuais deste aparelho pelos do arquivo, após confirmação.</p></div>'+
+  '<div class="card"><h2 style="margin-top:0">Exemplo declarado</h2>'+
+  "<p>Dados de exemplo são marcados como “Exemplo” e podem ser apagados sem tocar nos dados reais.</p>"+
+  '<div class="row"><button class="btn" data-action="load-example">Carregar exemplo</button>'+
+  '<button class="btn danger" data-action="delete-examples">Apagar exemplos</button></div></div>'+
+  '<div class="card"><h2 style="margin-top:0">Limites honestos</h2><ul>'+
+  "<li>Modelos provisórios: validar campos e critérios com o RT antes de uso oficial.</li>"+
+  "<li>Voz depende do navegador/aparelho e de permissão de microfone; sem suporte, cole ou digite a transcrição.</li>"+
+  "<li>Assinatura desenhada na tela não é assinatura ICP-Brasil/gov.br.</li>"+
+  "<li>PDF é gerado pelo navegador (imprimir → salvar como PDF).</li>"+
+  "<li>Após a primeira visita com internet, o app abre offline; os dados já são locais.</li></ul></div>";
+}
+
+/* ============ voz + conferência ============ */
+function voicePanelHTML(report){
+  const v=UI.voice;
+  const supported=!!(window.SpeechRecognition||window.webkitSpeechRecognition);
+  let h='<section class="card" aria-label="Operação por voz">';
+  h+='<h2 style="margin-top:0">Falar e a IA preenche</h2>'+
+    '<p class="hint">Interpretação assistida local, neste aparelho. Fale naturalmente: pressão, instrumento, TAG, conforme/não conforme e observações.</p>';
+  if(!supported)h+='<div class="err" role="alert">Este navegador não oferece reconhecimento de voz. Cole ou digite a transcrição abaixo — o interpretador é o mesmo.</div>';
+  if(v.error)h+='<div class="err" role="alert">'+esc(v.error)+"</div>";
+  const stateLabel={idle:"Pronto para ouvir",listening:"Ouvindo… fale agora",transcribing:"Transcrevendo…",interpreting:"Interpretando…"}[v.state]||v.state;
+  h+='<div class="'+(v.state==="listening"?"listening":"")+'"><div class="wave" aria-hidden="true">'+
+     "<i></i>".repeat(9)+'</div><p style="text-align:center;font-weight:800" role="status">'+esc(stateLabel)+"</p></div>";
+  h+='<div class="row" style="justify-content:center">'+
+    (v.state==="listening"
+      ?'<button class="btn dark" data-action="voice-stop">'+icon("pause")+" Parar de ouvir</button>"
+      :'<button class="btn primary" data-action="voice-start" '+(supported?"":"disabled")+">"+icon("mic")+" Falar agora</button>")+
+    "</div>";
+  h+='<label class="f" for="transcript">Transcrição (editável antes de interpretar)</label>'+
+    '<textarea id="transcript" data-bind="transcript" placeholder="Ex.: pressão inicial quinze kgf por centímetro quadrado, manômetro M-03, mangueira H-02 com desgaste na junta, bomba principal partiu automática, sem vazamento no térreo">'+esc(v.transcript)+"</textarea>";
+  h+='<div class="row" style="margin-top:12px"><button class="btn primary" data-action="interpret" data-id="'+report.id+'">Interpretar fala</button>'+
+    '<button class="btn" data-action="voice-clear">Limpar</button></div>';
+  h+="</section>";
+  if(v.proposals&&v.reportId===report.id)h+=proposalsHTML(report);
+  return h;
+}
+function proposalsHTML(report){
+  const v=UI.voice;
+  let h='<section class="card" aria-label="Conferência da interpretação"><h2 style="margin-top:0">O que a IA entendeu</h2>'+
+    '<p class="hint">Confira, corrija ou remova cada item. Só o que estiver marcado e confirmado entra no laudo.</p>';
+  if(!v.proposals.length)h+='<div class="empty">Nada estruturado foi reconhecido nesta fala.</div>';
+  h+=v.proposals.map((p,i)=>{
+    const isPressure=p.field==="pressureInitial"||p.field==="pressureFinal";
+    return '<div class="proposal"><div class="row"><strong>'+esc(p.label)+"</strong>"+
+      (p.warning?'<span class="pill warn">Confirmar</span>':"")+'</div>'+
+      (p.source?'<p class="src">Fala de origem: “'+esc(p.source)+'”</p>':"")+
+      (p.warning?'<p class="hint" style="color:var(--warn);font-weight:700">'+esc(p.warning)+"</p>":"")+
+      '<label class="f" for="prop-'+i+'">Valor</label>'+
+      (p.kind==="checklist"
+        ?'<select id="prop-'+i+'" data-prop-value="'+i+'">'+Object.entries(RESULTS).map(([val,l])=>'<option value="'+val+'"'+(p.value===val?" selected":"")+">"+l+"</option>").join("")+"</select>"
+        :p.kind==="client"
+          ?'<input id="prop-'+i+'" type="text" value="'+esc(p.display||p.value)+'" readonly>'
+          :'<input id="prop-'+i+'" type="text" data-prop-value="'+i+'" value="'+esc(p.value)+'">')+
+      (isPressure?'<label class="f" for="unit-'+i+'">Unidade</label><select id="unit-'+i+'" data-prop-unit="'+i+'">'+
+        ["","kgf/cm²","bar","kPa","mca","psi"].map(u=>'<option value="'+u+'"'+((p.unit||"")===u?" selected":"")+">"+(u||"Selecionar unidade…")+"</option>").join("")+"</select>":"")+
+      '<div class="row" style="margin-top:10px"><label class="row" style="gap:8px;font-weight:700">'+
+      '<input type="checkbox" data-prop-check="'+i+'" '+(p.checked?"checked":"")+' style="width:24px;height:24px"> Confirmar este item</label>'+
+      '<span class="sp"></span><button class="btn small danger" data-action="prop-remove" data-i="'+i+'">Remover</button></div></div>';
+  }).join("");
+  if(v.pendings.length){
+    h+="<h3>Pendências — a IA pergunta, não inventa</h3>"+v.pendings.map((p,i)=>
+      '<div class="proposal"><p style="margin:0 0 8px"><strong>'+esc(p.question)+"</strong></p>"+
+      '<label class="sr" for="pend-'+i+'">Resposta</label>'+
+      '<input id="pend-'+i+'" type="text" data-pending-input="'+i+'" placeholder="Responda falando no botão Falar ou digitando aqui">'+
+      '<div class="row" style="margin-top:10px"><button class="btn small primary" data-action="pending-answer" data-i="'+i+'" data-id="'+report.id+'">Responder pendência</button></div></div>'
+    ).join("");
+  }
+  h+='<div class="row" style="margin-top:14px"><button class="btn primary" data-action="apply-proposals" data-id="'+report.id+'">'+icon("check")+" Aplicar confirmados ao laudo</button>"+
+     '<button class="btn" data-action="voice-clear">Descartar interpretação</button></div></section>';
+  return h;
+}
+function vFalar(){
+  const open=DB.reports.filter(r=>reportStatus(r)==="rascunho"||reportStatus(r)==="revisao");
+  let h="<h1>Falar</h1><p class='lead'>Escolha o laudo aberto e fale. O operador fala; a interpretação local organiza.</p>";
+  if(!open.length){
+    h+='<div class="empty"><p>Nenhum laudo aberto para receber a fala.</p><p>Crie um laudo primeiro:</p></div>'+typeCardsHTML();
+    return h;
+  }
+  const sel=reportById(UI.voice.reportId)&&open.some(r=>r.id===UI.voice.reportId)?UI.voice.reportId:open[0].id;
+  UI.voice.reportId=sel;
+  h+='<label class="f" for="voiceReport">Laudo que recebe a fala</label><select id="voiceReport" data-bind="voiceReport">'+
+    open.map(r=>'<option value="'+r.id+'"'+(r.id===sel?" selected":"")+">"+esc(r.number+" · "+typeName(r.type)+" · "+clientName(r))+"</option>").join("")+"</select>";
+  h+=voicePanelHTML(reportById(sel));
+  return h;
+}
+
+/* ============ detalhe do laudo ============ */
+function fieldInput(r,key,label,opts){
+  opts=opts||{};const dis=r.status==="assinado"?"disabled":"";
+  const val=esc(r.fields[key]||"");
+  if(opts.area)return '<label class="f">'+label+'</label><textarea data-field="'+key+'" '+dis+' placeholder="'+esc(opts.ph||"")+'">'+val+"</textarea>";
+  return '<label class="f">'+label+'</label><input type="'+(opts.type||"text")+'" data-field="'+key+'" value="'+val+'" '+dis+' placeholder="'+esc(opts.ph||"")+'">';
+}
+function asideHTML(r){
+  const done=r.checklist.filter(i=>i.result).length;
+  const nc=r.nonconformities.length;
+  return '<aside><div class="card"><h2 style="margin-top:0">Revisão</h2>'+
+    "<p>"+statusPill(r)+' <span class="pill warn">Modelo provisório</span></p>'+
+    "<p class='hint'>Checklist: "+done+"/"+r.checklist.length+" respondidos<br>Não conformidades: "+nc+
+    "<br>Fotos: "+r.photos.length+"<br>Leituras do ensaio: "+r.readings.length+
+    "<br>Transcrições guardadas: "+r.transcripts.length+"</p>"+
+    '<div class="progress" aria-hidden="true"><i style="width:'+(r.checklist.length?Math.round(done/r.checklist.length*100):0)+'%"></i></div>'+
+    (r.status!=="assinado"
+      ?'<div class="row" style="margin-top:14px"><button class="btn" data-action="set-status" data-id="'+r.id+'" data-status="'+(r.status==="revisao"?"rascunho":"revisao")+'">'+(r.status==="revisao"?"Voltar a rascunho":"Enviar para revisão")+"</button></div>"
+      :'<p class="hint">Assinado em '+esc(fmtDT(r.signedAt))+'. Correção só por nova revisão.</p>'+
+       '<button class="btn primary" data-action="new-revision" data-id="'+r.id+'">Criar nova revisão</button>')+
+    "</div></aside>";
+}
+function vLaudo(){
+  const r=reportById(UI.reportId);
+  if(!r)return '<div class="empty">Laudo não encontrado neste aparelho.</div>';
+  const tabs=[["resumo","Resumo"],["voz","Voz"],["checklist","Checklist"],["ensaio","Ensaio"],["fotos","Fotos"],["documento","Documento"]];
+  let h='<button class="btn ghost" data-action="go" data-view="laudos">'+icon("back")+" Voltar aos laudos</button>";
+  h+="<h1>"+esc(typeName(r.type))+"</h1><p class='lead'>"+esc(r.number)+" · Revisão "+r.revision+" · "+esc(clientName(r))+"</p>";
+  h+='<div class="tabs" role="tablist" aria-label="Seções do laudo">'+tabs.map(([id,l])=>
+    '<button role="tab" aria-selected="'+(UI.tab===id)+'" data-action="tab" data-tab="'+id+'">'+l+"</button>").join("")+"</div>";
+  let body="";
+  if(UI.tab==="resumo")body=tabResumo(r);
+  else if(UI.tab==="voz")body=voicePanelHTML(r);
+  else if(UI.tab==="checklist")body=tabChecklist(r);
+  else if(UI.tab==="ensaio")body=tabEnsaio(r);
+  else if(UI.tab==="fotos")body=tabFotos(r);
+  else body=tabDocumento(r);
+  h+='<div class="layout"><div>'+body+"</div>"+asideHTML(r)+"</div>";
+  return h;
+}
+function tabResumo(r){
+  const dis=r.status==="assinado"?"disabled":"";
+  let h='<section class="card"><h2 style="margin-top:0">Identificação e escopo</h2>';
+  h+='<label class="f">Cliente/edificação</label><select data-report-client '+dis+'>'+
+    '<option value="">Sem cliente vinculado</option>'+
+    DB.clients.map(c=>'<option value="'+c.id+'"'+(r.clientId===c.id?" selected":"")+">"+esc(c.name)+"</option>").join("")+"</select>";
+  const c=clientById(r.clientId);
+  if(c)h+='<p class="hint">'+esc([c.building,c.address,c.occupation,c.contact].filter(Boolean).join(" · "))+"</p>";
+  h+='<label class="f">Vencimento / próxima inspeção</label><input type="date" data-report-due value="'+esc(r.dueDate||"")+'" '+dis+">";
+  h+=fieldInput(r,"scope","Escopo contratado",{area:true,ph:"O que foi inspecionado/testado"});
+  h+=fieldInput(r,"limitations","Limitações",{area:true,ph:"O que não foi possível verificar e por quê"});
+  h+=fieldInput(r,"methodology","Metodologia",{area:true,ph:"Como a inspeção/ensaio foi conduzido"});
+  h+=fieldInput(r,"instruments","Instrumentos e calibração",{area:true,ph:"Instrumento, TAG, calibração/validade"});
+  h+='<div class="grid cols2"><div>'+fieldInput(r,"pressureInitial","Pressão inicial")+"</div><div>"+
+     fieldInput(r,"pressureFinal","Pressão final")+"</div></div>";
+  h+='<label class="f">Unidade de pressão</label><select data-field="pressureUnit" '+dis+'>'+
+    ["kgf/cm²","bar","kPa","mca","psi"].map(u=>'<option value="'+u+'"'+(r.fields.pressureUnit===u?" selected":"")+">"+u+"</option>").join("")+"</select>";
+  h+='<div class="grid cols2"><div>'+fieldInput(r,"testDurationMin","Tempo do ensaio (minutos)",{type:"number"})+"</div><div>"+
+     fieldInput(r,"instrumentTag","Instrumento (TAG)")+"</div></div>";
+  h+=fieldInput(r,"observations","Observações do operador",{area:true});
+  h+=fieldInput(r,"conclusion","Conclusão (editável, assumida pelo RT)",{area:true,ph:"Conforme / conforme com ressalvas / não conforme — quem conclui é o responsável técnico"});
+  h+="<h3>Responsável técnico</h3>"+fieldInput(r,"rtName","Nome do RT")+fieldInput(r,"rtReg","Registro no conselho")+fieldInput(r,"art","ART/RRT");
+  h+='<p class="hint">Salvamento automático neste aparelho a cada alteração.</p></section>';
+  h+='<section class="card"><h2 style="margin-top:0">Histórico</h2>'+
+    (r.history.length?"<ul>"+r.history.slice().reverse().map(x=>"<li>"+esc(fmtDT(x.at))+" — "+esc(x.event)+"</li>").join("")+"</ul>":"<p class='hint'>Sem registros.</p>")+
+    (r.transcripts.length?"<h3>Transcrições guardadas</h3>"+r.transcripts.map(t=>'<p class="hint">'+esc(fmtDT(t.at))+" ("+esc(t.source)+"): “"+esc(t.text)+"”</p>").join(""):"")+
+    "</section>";
+  if(r.status!=="assinado")h+='<p><button class="btn danger" data-action="delete-report" data-id="'+r.id+'">'+icon("trash")+" Apagar este laudo</button></p>";
+  return h;
+}
+function tabChecklist(r){
+  const locked=r.status==="assinado";
+  const done=r.checklist.filter(i=>i.result).length;
+  let h='<section class="card"><h2 style="margin-top:0">Checklist provisório</h2>'+
+    '<p class="hint">'+done+"/"+r.checklist.length+' itens respondidos. “Não verificado” exige motivo e nunca vira “conforme” sozinho.</p>'+
+    '<div class="progress" aria-hidden="true"><i style="width:'+(r.checklist.length?Math.round(done/r.checklist.length*100):0)+'%"></i></div></section>';
+  h+=r.checklist.map((item,idx)=>{
+    let s='<article class="card"><div class="row"><strong>'+(idx+1)+". "+esc(item.label)+"</strong>"+
+      (item.result?'<span class="pill '+(item.result==="conforme"?"ok":item.result==="nao_conforme"?"bad":item.result==="nao_verificado"?"warn":"")+'">'+esc(RESULTS[item.result])+"</span>":"")+"</div>";
+    s+='<div class="seg" role="group" aria-label="Resultado de '+esc(item.label)+'">'+
+      Object.entries(RESULTS).map(([val,l])=>'<button data-action="check-result" data-item="'+item.id+'" data-r="'+val+'" aria-pressed="'+(item.result===val)+'" '+(locked?"disabled":"")+">"+l+"</button>").join("")+"</div>";
+    if(item.result==="nao_verificado")
+      s+='<label class="f">Motivo de não verificado *</label><input type="text" data-item-reason="'+item.id+'" value="'+esc(item.reason)+'" '+(locked?"disabled":"")+">";
+    s+='<div class="grid cols2"><div><label class="f">TAG/equipamento</label><input type="text" data-item-tag="'+item.id+'" value="'+esc(item.tag)+'" '+(locked?"disabled":"")+'></div>'+
+       '<div><label class="f">Observação</label><input type="text" data-item-obs="'+item.id+'" value="'+esc(item.obs)+'" '+(locked?"disabled":"")+'></div></div>';
+    const photos=r.photos.filter(p=>p.itemId===item.id);
+    if(photos.length)s+='<p class="hint">'+photos.length+" foto(s) neste item — veja na aba Fotos.</p>";
+    if(!locked)s+='<div class="row" style="margin-top:10px"><label class="btn small" for="photo-'+item.id+'">'+icon("cam")+' Foto do item</label>'+
+      '<input id="photo-'+item.id+'" class="sr" type="file" accept="image/*" capture="environment" data-action-change="photo" data-item="'+item.id+'">'+
+      '<button class="btn small danger" data-action="delete-item" data-item="'+item.id+'">Remover item</button></div>';
+    return s+"</article>";
+  }).join("");
+  if(!locked)h+='<form class="card" data-form="add-item"><h3 style="margin-top:0">Adicionar item ao checklist</h3>'+
+    '<label class="f">Descrição do item</label><input name="label" type="text" required>'+
+    '<p style="margin-top:12px"><button class="btn" type="submit">'+icon("plus")+" Adicionar item</button></p></form>";
+  h+='<section class="card"><h2 style="margin-top:0">Não conformidades</h2>';
+  h+=r.nonconformities.length?r.nonconformities.map(nc=>
+    '<div class="proposal"><div class="row"><strong>'+esc(nc.tag||"Sem TAG")+'</strong><span class="pill '+(nc.severity==="alta"?"bad":nc.severity==="media"?"warn":"info")+'">Gravidade '+esc(nc.severity)+"</span></div>"+
+    "<p>"+esc(nc.description)+"</p>"+
+    (nc.recommendation?'<p class="hint">Recomendação: '+esc(nc.recommendation)+"</p>":"")+
+    (nc.deadline?'<p class="hint">Prazo: '+esc(fmtDate(nc.deadline))+"</p>":"")+
+    (!locked?'<button class="btn small danger" data-action="delete-nc" data-id="'+nc.id+'">Apagar</button>':"")+"</div>"
+  ).join(""):'<p class="hint">Nenhuma não conformidade registrada.</p>';
+  if(!locked)h+='<form data-form="add-nc"><h3>Registrar não conformidade</h3>'+
+    '<label class="f">TAG/equipamento</label><input name="tag" type="text">'+
+    '<label class="f">Descrição *</label><textarea name="description" required></textarea>'+
+    '<label class="f">Gravidade</label><select name="severity"><option value="baixa">Baixa</option><option value="media" selected>Média</option><option value="alta">Alta</option></select>'+
+    '<label class="f">Recomendação</label><textarea name="recommendation"></textarea>'+
+    '<label class="f">Prazo</label><input name="deadline" type="date">'+
+    '<p style="margin-top:12px"><button class="btn primary" type="submit">Registrar</button></p></form>';
+  return h+"</section>";
+}
+
+function chartSVG(readings,unit){
+  if(readings.length<2)return '<p class="hint">Registre pelo menos duas leituras para ver o gráfico pressão × tempo.</p>';
+  const W=640,H=260,P=44;
+  const xs=readings.map(r=>r.tSec),ys=readings.map(r=>r.pressure);
+  const xMax=Math.max(...xs,1),yMin=Math.min(...ys),yMax=Math.max(...ys);
+  const pad=(yMax-yMin)*0.15||1,lo=yMin-pad,hi=yMax+pad;
+  const X=v=>P+(v/xMax)*(W-P-14),Y=v=>H-P-((v-lo)/(hi-lo))*(H-P-16);
+  const pts=readings.map(r=>X(r.tSec).toFixed(1)+","+Y(r.pressure).toFixed(1)).join(" ");
+  const dots=readings.map(r=>'<circle cx="'+X(r.tSec).toFixed(1)+'" cy="'+Y(r.pressure).toFixed(1)+'" r="4" fill="#c8102e"><title>'+Math.round(r.tSec/60*10)/10+" min · "+fmtNum(r.pressure)+" "+esc(unit)+"</title></circle>").join("");
+  return '<svg viewBox="0 0 '+W+" "+H+'" width="100%" role="img" aria-label="Gráfico de pressão por tempo do ensaio" style="background:#fff;border:1px solid var(--line);border-radius:12px">'+
+   '<line x1="'+P+'" y1="'+(H-P)+'" x2="'+(W-14)+'" y2="'+(H-P)+'" stroke="#aeb6c0"/>'+
+   '<line x1="'+P+'" y1="16" x2="'+P+'" y2="'+(H-P)+'" stroke="#aeb6c0"/>'+
+   '<polyline points="'+pts+'" fill="none" stroke="#c8102e" stroke-width="2.5"/>'+dots+
+   '<text x="'+P+'" y="'+(H-14)+'" font-size="13" fill="#4b5563">tempo (min)</text>'+
+   '<text x="8" y="24" font-size="13" fill="#4b5563">'+esc(unit)+"</text>"+
+   '<text x="'+(W-70)+'" y="'+(H-14)+'" font-size="13" fill="#4b5563">'+fmtNum(Math.round(xMax/60*10)/10)+"</text>"+
+   '<text x="8" y="'+(Y(yMax)+4)+'" font-size="13" fill="#17191c">'+fmtNum(yMax)+"</text>"+
+   '<text x="8" y="'+(Y(yMin)+4)+'" font-size="13" fill="#17191c">'+fmtNum(yMin)+"</text></svg>";
+}
+function tabEnsaio(r){
+  const locked=r.status==="assinado";
+  const unit=r.fields.pressureUnit||"kgf/cm²";
+  const readings=r.readings.slice().sort((a,b)=>a.tSec-b.tSec);
+  const drop=readings.length>=2?Math.round((readings[0].pressure-readings[readings.length-1].pressure)*100)/100:null;
+  let h='<section class="card"><h2 style="margin-top:0">Ensaio de pressão</h2>'+
+    '<p class="hint">Cronômetro e leituras registradas pelo operador. Critério de aceitação é do responsável técnico — o app não conclui sozinho.</p>'+
+    '<div class="timer" id="timerDisplay" aria-label="Tempo decorrido do ensaio">'+fmtClock(UI.timer.elapsed)+"</div>"+
+    '<div class="row" style="justify-content:center">'+
+    (UI.timer.running
+      ?'<button class="btn dark" data-action="timer-pause">'+icon("pause")+" Pausar</button>"
+      :'<button class="btn primary" data-action="timer-start" '+(locked?"disabled":"")+">"+icon("play")+" Iniciar</button>")+
+    '<button class="btn" data-action="timer-reset">Zerar</button></div>';
+  if(!locked)h+='<form data-form="add-reading"><div class="grid cols2"><div>'+
+    '<label class="f">Pressão agora ('+esc(unit)+')</label><input name="pressure" type="text" inputmode="decimal" required placeholder="Ex.: 14,8"></div><div>'+
+    '<label class="f">Tempo (minutos, vazio = cronômetro)</label><input name="minutes" type="text" inputmode="decimal" placeholder="Ex.: 30"></div></div>'+
+    '<p style="margin-top:12px"><button class="btn primary" type="submit">Registrar leitura</button></p></form>';
+  h+="<h3>Leituras</h3>";
+  if(readings.length){
+    h+='<div style="overflow-x:auto"><table><caption class="sr">Leituras do ensaio de pressão</caption><thead><tr><th>Tempo</th><th>Pressão ('+esc(unit)+')</th><th>Registrado em</th><th></th></tr></thead><tbody>'+
+      readings.map(x=>"<tr><td>"+fmtNum(Math.round(x.tSec/60*10)/10)+" min</td><td>"+fmtNum(x.pressure)+"</td><td>"+esc(fmtDT(x.at))+"</td>"+
+        "<td>"+(!locked?'<button class="btn small danger" data-action="delete-reading" data-id="'+x.id+'">Apagar</button>':"")+"</td></tr>").join("")+
+      "</tbody></table></div>";
+    if(drop!==null)h+='<p><strong>Queda calculada:</strong> '+fmtNum(drop)+" "+esc(unit)+" entre a primeira e a última leitura.</p>";
+    h+=chartSVG(readings,unit);
+  }else h+='<div class="empty">Nenhuma leitura registrada ainda.</div>';
+  return h+"</section>";
+}
+function fmtClock(sec){
+  sec=Math.max(0,Math.floor(sec));
+  const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;
+  return (h?String(h).padStart(2,"0")+":":"")+String(m).padStart(2,"0")+":"+String(s).padStart(2,"0");
+}
+function tabFotos(r){
+  const locked=r.status==="assinado";
+  let h='<section class="card"><h2 style="margin-top:0">Fotos do laudo</h2>'+
+    '<p class="hint">As fotos são reduzidas antes de salvar neste aparelho. Se o armazenamento encher, o app avisa e não apaga o laudo.</p>';
+  if(!locked)h+='<form data-form="photo-meta"><div class="grid cols2"><div>'+
+    '<label class="f">Legenda da próxima foto</label><input name="caption" type="text" id="photoCaption"></div><div>'+
+    '<label class="f">TAG/equipamento</label><input name="tag" type="text" id="photoTag"></div></div>'+
+    '<p style="margin-top:12px"><label class="btn primary" for="photoGeneral">'+icon("cam")+' Tirar/enviar foto</label>'+
+    '<input id="photoGeneral" class="sr" type="file" accept="image/*" capture="environment" data-action-change="photo"></p></form>';
+  if(!r.photos.length)h+='<div class="empty">Nenhuma foto anexada.</div>';
+  h+='<div class="photogrid">'+r.photos.map(p=>{
+    const item=r.checklist.find(i=>i.id===p.itemId);
+    return "<figure><img src=\""+p.dataUrl+'" alt="'+esc(p.caption||"Foto do laudo")+'"><figcaption>'+
+      "<strong>"+esc(p.tag||"Sem TAG")+"</strong><br>"+esc(p.caption||"Sem legenda")+
+      '<br><span class="hint">'+esc(fmtDT(p.at))+(item?" · "+esc(item.label):"")+"</span>"+
+      (!locked?'<div class="row" style="margin-top:8px"><button class="btn small danger" data-action="delete-photo" data-id="'+p.id+'">Apagar foto</button></div>':"")+
+      "</figcaption></figure>";
+  }).join("")+"</div></section>";
+  return h;
+}
+function docHTML(r){
+  const c=clientById(r.clientId);
+  const unit=r.fields.pressureUnit||"kgf/cm²";
+  const readings=r.readings.slice().sort((a,b)=>a.tSec-b.tSec);
+  const drop=readings.length>=2?Math.round((readings[0].pressure-readings[readings.length-1].pressure)*100)/100:null;
+  const resLabel=v=>RESULTS[v]||"Não respondido";
+  let h='<article class="doc" id="documento">';
+  h+='<div class="dochead"><div><div style="font-weight:800;letter-spacing:.06em;font-size:22px">OLD<span style="color:var(--red)">SERV</span></div>'+
+     '<div class="hint">Prevenção, combate e segurança contra incêndio</div></div>'+
+     '<div style="text-align:right"><strong>'+esc(r.number)+'</strong><div class="hint">Revisão '+r.revision+"<br>"+esc(fmtDate(r.createdAt.slice(0,10)))+"</div></div></div>";
+  h+="<h2 style='margin-top:0'>"+esc(typeName(r.type))+"</h2>";
+  h+='<div class="wm">Modelo provisório — sem validade oficial até validação do responsável técnico</div>';
+  h+="<h3>Identificação</h3><table><tbody>"+
+    "<tr><th>Cliente/edificação</th><td>"+esc(c?c.name:"—")+"</td></tr>"+
+    (c&&c.building?"<tr><th>Local</th><td>"+esc(c.building)+"</td></tr>":"")+
+    (c&&c.address?"<tr><th>Endereço</th><td>"+esc(c.address)+"</td></tr>":"")+
+    (c&&c.occupation?"<tr><th>Ocupação/uso</th><td>"+esc(c.occupation)+"</td></tr>":"")+
+    "<tr><th>Estado do documento</th><td>"+esc(STATUS[reportStatus(r)])+"</td></tr>"+
+    (r.dueDate?"<tr><th>Vencimento/próxima inspeção</th><td>"+esc(fmtDate(r.dueDate))+"</td></tr>":"")+
+    "</tbody></table>";
+  const sec=(title,val)=>val?"<h3>"+title+"</h3><p>"+esc(val).replace(/\n/g,"<br>")+"</p>":"";
+  h+=sec("Escopo",r.fields.scope)+sec("Limitações",r.fields.limitations)+
+     sec("Metodologia",r.fields.methodology)+sec("Instrumentos e calibração",r.fields.instruments);
+  if(r.fields.pressureInitial||r.fields.pressureFinal||readings.length){
+    h+="<h3>Resultados do ensaio</h3><table><tbody>"+
+      (r.fields.pressureInitial?"<tr><th>Pressão inicial</th><td>"+esc(fmtNum(r.fields.pressureInitial))+" "+esc(unit)+"</td></tr>":"")+
+      (r.fields.pressureFinal?"<tr><th>Pressão final</th><td>"+esc(fmtNum(r.fields.pressureFinal))+" "+esc(unit)+"</td></tr>":"")+
+      (r.fields.testDurationMin?"<tr><th>Tempo do ensaio</th><td>"+esc(fmtNum(r.fields.testDurationMin))+" minutos</td></tr>":"")+
+      (r.fields.instrumentTag?"<tr><th>Instrumento (TAG)</th><td>"+esc(r.fields.instrumentTag)+"</td></tr>":"")+
+      (drop!==null?"<tr><th>Queda calculada</th><td>"+fmtNum(drop)+" "+esc(unit)+"</td></tr>":"")+
+      "</tbody></table>";
+    if(readings.length>=2)h+=chartSVG(readings,unit);
+    if(readings.length)h+='<table><thead><tr><th>Tempo</th><th>Pressão ('+esc(unit)+")</th></tr></thead><tbody>"+
+      readings.map(x=>"<tr><td>"+fmtNum(Math.round(x.tSec/60*10)/10)+" min</td><td>"+fmtNum(x.pressure)+"</td></tr>").join("")+"</tbody></table>";
+  }
+  h+="<h3>Checklist</h3><table><thead><tr><th>Item</th><th>Resultado</th><th>TAG</th><th>Observação/motivo</th></tr></thead><tbody>"+
+    r.checklist.map(i=>"<tr><td>"+esc(i.label)+"</td><td>"+esc(resLabel(i.result))+"</td><td>"+esc(i.tag||"—")+"</td><td>"+
+      esc([i.obs,i.result==="nao_verificado"&&i.reason?"Motivo: "+i.reason:""].filter(Boolean).join(" · ")||"—")+"</td></tr>").join("")+
+    "</tbody></table>";
+  if(r.nonconformities.length){
+    h+="<h3>Não conformidades e recomendações</h3><table><thead><tr><th>TAG</th><th>Descrição</th><th>Gravidade</th><th>Recomendação</th><th>Prazo</th></tr></thead><tbody>"+
+      r.nonconformities.map(n=>"<tr><td>"+esc(n.tag||"—")+"</td><td>"+esc(n.description)+"</td><td>"+esc(n.severity)+"</td><td>"+
+        esc(n.recommendation||"—")+"</td><td>"+esc(n.deadline?fmtDate(n.deadline):"—")+"</td></tr>").join("")+"</tbody></table>";
+  }
+  if(r.photos.length){
+    h+="<h3>Registro fotográfico</h3>"+r.photos.map(p=>
+      '<figure style="margin:0 0 16px"><img class="photo" src="'+p.dataUrl+'" alt="'+esc(p.caption||"Foto do laudo")+'">'+
+      "<figcaption class='hint'>"+esc([p.tag,p.caption,fmtDT(p.at)].filter(Boolean).join(" · "))+"</figcaption></figure>").join("");
+  }
+  h+=sec("Observações",r.fields.observations);
+  h+="<h3>Conclusão</h3><p>"+esc(r.fields.conclusion||"Conclusão ainda não registrada pelo responsável técnico.").replace(/\n/g,"<br>")+"</p>";
+  h+='<p class="hint">Este laudo/relatório técnico apoia o processo de regularização. AVCB/CLCB quem emite é o Corpo de Bombeiros.</p>';
+  h+="<h3>Responsável técnico</h3>";
+  if(r.signature)h+='<img src="'+r.signature+'" alt="Assinatura desenhada do responsável técnico" style="max-width:320px;width:100%;border-bottom:1px solid var(--line)">';
+  h+="<p>"+esc(r.fields.rtName||"Nome do RT não informado")+
+     (r.fields.rtReg?"<br>Registro: "+esc(r.fields.rtReg):"")+
+     (r.fields.art?"<br>ART/RRT: "+esc(r.fields.art):"")+
+     (r.signedAt?"<br>Assinado em "+esc(fmtDT(r.signedAt))+" (assinatura desenhada na tela, não ICP-Brasil/gov.br)":"")+"</p>";
+  return h+"</article>";
+}
+function tabDocumento(r){
+  let h='<div class="row noprint" style="margin-bottom:12px"><button class="btn primary" data-action="print-doc">'+icon("print")+" Imprimir / salvar PDF</button>"+
+    '<span class="hint">No diálogo de impressão, escolha “Salvar como PDF”.</span></div>';
+  h+=docHTML(r);
+  if(r.status!=="assinado"){
+    h+='<section class="card noprint"><h2 style="margin-top:0">Assinatura do responsável técnico</h2>'+
+      '<p class="hint">Desenhe a assinatura abaixo. Ao assinar, o laudo trava para edição direta; correção gera nova revisão. Assinatura desenhada não é ICP-Brasil/gov.br.</p>'+
+      '<canvas class="sig" id="sigCanvas" aria-label="Área para desenhar a assinatura"></canvas>'+
+      '<div class="row" style="margin-top:12px"><button class="btn" data-action="sig-clear">Limpar assinatura</button>'+
+      '<button class="btn primary" data-action="sign" data-id="'+r.id+'">Assinar e travar laudo</button></div></section>';
+  }else{
+    h+='<section class="card noprint"><h2 style="margin-top:0">Laudo assinado</h2>'+
+      '<p class="hint">Edição direta travada. Para corrigir, crie uma nova revisão mantendo o histórico.</p>'+
+      '<button class="btn primary" data-action="new-revision" data-id="'+r.id+'">Criar nova revisão</button></section>';
+  }
+  return h;
+}
+
+/* ============ ações ============ */
+function setMsg(m){UI.msg=m;UI.err=""}
+function setErr(m){UI.err=m;UI.msg=""}
+function openReport(id,tab){UI.reportId=id;UI.view="laudo";UI.tab=tab||"resumo";UI.msg="";UI.err="";render();window.scrollTo(0,0)}
+function loadExample(){
+  if(DB.reports.some(r=>r.example)){setMsg("O exemplo já está carregado.");render();return}
+  const c={id:uid(),name:"Condomínio Exemplo (declarado)",building:"Bloco A",address:"Endereço de exemplo",
+    occupation:"Residencial",contact:"Síndico de exemplo",notes:"Dado de exemplo apagável.",example:true};
+  DB.clients.unshift(c);
+  const r=newReport("hidrantes",c.id);r.example=true;
+  r.fields.scope="Exemplo declarado para conhecer o fluxo. Não é um laudo real.";
+  r.dueDate=todayISO();
+  touch(r,"Exemplo declarado carregado.");
+  setMsg("Exemplo carregado e marcado como Exemplo. Apague em Ajuda quando quiser.");
+  openReport(r.id,"voz");
+}
+function deleteExamples(){
+  const before=DB.reports.length+DB.clients.length;
+  DB.reports=DB.reports.filter(r=>!r.example);
+  DB.clients=DB.clients.filter(c=>!c.example);
+  saveDB();
+  setMsg(before-(DB.reports.length+DB.clients.length)+" registro(s) de exemplo apagado(s).");
+  UI.view="ajuda";render();
+}
+function syncProposalsFromDOM(){
+  const v=UI.voice;if(!v.proposals)return;
+  $$("[data-prop-value]").forEach(el=>{const p=v.proposals[+el.dataset.propValue];if(p)p.value=el.value});
+  $$("[data-prop-unit]").forEach(el=>{const p=v.proposals[+el.dataset.propUnit];if(p)p.unit=el.value});
+  $$("[data-prop-check]").forEach(el=>{const p=v.proposals[+el.dataset.propCheck];if(p)p.checked=el.checked});
+}
+function applyProposals(report){
+  const v=UI.voice;
+  syncProposalsFromDOM();
+  const chosen=v.proposals.filter(p=>p.checked);
+  if(!chosen.length){setErr("Nenhum item confirmado. Marque pelo menos um item ou descarte a interpretação.");render();return}
+  const missingUnit=chosen.find(p=>(p.field==="pressureInitial"||p.field==="pressureFinal")&&!p.unit);
+  if(missingUnit){setErr("Confirme a unidade de pressão antes de aplicar — unidade ambígua não entra no laudo.");render();return}
+  let applied=0;
+  for(const p of chosen){
+    if(p.kind==="field"&&p.field){
+      report.fields[p.field]=p.value;
+      if(p.unit)report.fields.pressureUnit=p.unit;
+      applied++;
+    }else if(p.kind==="client"){
+      report.clientId=p.value;applied++;
+    }else if(p.kind==="checklist"){
+      const m=norm(p.match||"");
+      let item=report.checklist.find(i=>norm(i.label).includes(m))||
+               report.checklist.find(i=>p.tag&&norm(i.tag)===norm(p.tag));
+      if(!item&&p.tag){item={id:uid(),label:"Equipamento "+p.tag+" verificado",result:"",reason:"",obs:"",tag:p.tag};report.checklist.push(item)}
+      if(item){item.result=p.value;if(p.tag&&!item.tag)item.tag=p.tag;applied++}
+    }else if(p.kind==="nonconformity"){
+      report.nonconformities.push({id:uid(),tag:p.tag||"",description:p.value,severity:"media",recommendation:"",deadline:""});
+      const item=report.checklist.find(i=>p.tag&&norm(i.label).includes(norm(p.tag)))||
+                 report.checklist.find(i=>/mangueira/i.test(i.label)&&/^H-/i.test(p.tag||""));
+      if(item){item.result="nao_conforme";if(p.tag)item.tag=p.tag}
+      applied++;
+    }else if(p.kind==="observation"){
+      report.fields.observations=(report.fields.observations?report.fields.observations+"\n":"")+p.value;
+      applied++;
+    }
+  }
+  report.transcripts.push({text:v.transcript,at:new Date().toISOString(),source:"voz/transcrição confirmada"});
+  touch(report,"Interpretação confirmada aplicada: "+applied+" item(ns).");
+  UI.voice.proposals=null;UI.voice.pendings=[];UI.voice.transcript="";
+  setMsg(applied+" item(ns) aplicado(s) ao laudo após sua confirmação.");
+  UI.view="laudo";UI.reportId=report.id;UI.tab="checklist";render();window.scrollTo(0,0);
+}
+function runInterpret(report){
+  const ta=$("#transcript");
+  const text=(ta?ta.value:UI.voice.transcript).trim();
+  UI.voice.transcript=text;
+  if(!text){setErr("Fale ou cole/digite a transcrição antes de interpretar.");render();return}
+  UI.voice.state="interpreting";UI.voice.error="";render();
+  setTimeout(()=>{
+    const res=interpretTranscript(text,report.type,DB.clients);
+    UI.voice.proposals=res.proposals.map(p=>Object.assign({},p,{checked:!p.warning}));
+    UI.voice.pendings=res.pendings;
+    UI.voice.reportId=report.id;UI.voice.state="idle";
+    setMsg("Interpretação pronta para conferência. Nada foi aplicado ainda.");
+    render();
+    const el=$('[aria-label="Conferência da interpretação"]');
+    if(el)el.scrollIntoView({behavior:"smooth",block:"start"});
+  },350);
+}
+let recognition=null;
+function voiceStart(reportId){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){UI.voice.error="Reconhecimento de voz não disponível neste navegador. Cole ou digite a transcrição.";render();return}
+  try{
+    recognition=new SR();
+    recognition.lang="pt-BR";recognition.interimResults=true;recognition.continuous=false;
+    UI.voice.state="listening";UI.voice.error="";UI.voice.reportId=reportId;render();
+    let finalText="";
+    recognition.onresult=e=>{
+      let interim="";
+      for(const res of e.results){if(res.isFinal)finalText+=res[0].transcript;else interim+=res[0].transcript}
+      UI.voice.transcript=(finalText||interim).trim();
+      const ta=$("#transcript");if(ta)ta.value=UI.voice.transcript;
+      UI.voice.state=finalText?"transcribing":"listening";
+    };
+    recognition.onerror=e=>{
+      UI.voice.state="idle";
+      UI.voice.error=e.error==="not-allowed"||e.error==="service-not-allowed"
+        ?"Permissão de microfone negada. Libere o microfone nas configurações do navegador ou cole/digite a transcrição."
+        :"Não foi possível ouvir ("+e.error+"). Tente de novo ou cole/digite a transcrição.";
+      render();
+    };
+    recognition.onend=()=>{
+      if(UI.voice.state!=="idle"){UI.voice.state="idle";render()}
+    };
+    recognition.start();
+  }catch(e){
+    UI.voice.state="idle";
+    UI.voice.error="Não foi possível iniciar o microfone neste aparelho. Cole ou digite a transcrição.";
+    render();
+  }
+}
+function answerPending(report,idx){
+  syncProposalsFromDOM();
+  const input=$('[data-pending-input="'+idx+'"]');
+  const answer=input?input.value.trim():"";
+  const pend=UI.voice.pendings[idx];
+  if(!pend)return;
+  if(!answer){setErr("Responda a pendência falando ou digitando antes de continuar.");render();return}
+  const res=interpretTranscript(answer,report.type,DB.clients);
+  let added=res.proposals.filter(p=>p.field===pend.field);
+  if(!added.length){
+    const num=parsePtNumber(answer.replace(/[^0-9a-záéíóúâêôãõç,.\s-]/gi," ").trim());
+    if(num!==null&&(pend.field==="pressureInitial"||pend.field==="pressureFinal"||pend.field==="testDurationMin")){
+      added=[{id:uid(),kind:"field",field:pend.field,
+        label:pend.field==="pressureFinal"?"Pressão final":pend.field==="pressureInitial"?"Pressão inicial":"Tempo do ensaio (minutos)",
+        value:String(num),unit:unitOf(answer),source:answer,warning:(pend.field!=="testDurationMin"&&!unitOf(answer))?"Unidade não dita — confirme a unidade.":"",checked:false}];
+    }else if(pend.field==="obsContinuidade"){
+      added=[{id:uid(),kind:"observation",label:"Resposta sobre continuidade",value:answer,source:answer,warning:"",checked:true}];
+    }
+  }
+  if(!added.length){setErr("Não entendi a resposta como valor da pendência. Diga por exemplo: “pressão final quatorze vírgula oito kgf por centímetro quadrado”.");render();return}
+  for(const p of added){
+    UI.voice.proposals=UI.voice.proposals.filter(x=>x.field!==p.field);
+    UI.voice.proposals.push(Object.assign({},p,{checked:!p.warning}));
+  }
+  UI.voice.pendings.splice(idx,1);
+  UI.voice.transcript=(UI.voice.transcript+" "+answer).trim();
+  setMsg("Pendência respondida e adicionada à conferência.");
+  render();
+}
+function compressPhoto(file){
+  return new Promise((resolve,reject)=>{
+    const url=URL.createObjectURL(file);
+    const img=new Image();
+    img.onload=()=>{
+      try{
+        const max=1280,scale=Math.min(1,max/Math.max(img.width,img.height));
+        const cv=document.createElement("canvas");
+        cv.width=Math.max(1,Math.round(img.width*scale));
+        cv.height=Math.max(1,Math.round(img.height*scale));
+        cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
+        URL.revokeObjectURL(url);
+        resolve(cv.toDataURL("image/jpeg",0.72));
+      }catch(e){URL.revokeObjectURL(url);reject(e)}
+    };
+    img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("imagem inválida"))};
+    img.src=url;
+  });
+}
+async function handlePhoto(input){
+  const report=reportById(UI.reportId);
+  const file=input.files&&input.files[0];
+  if(!report||!file)return;
+  try{
+    const dataUrl=await compressPhoto(file);
+    const caption=($("#photoCaption")||{}).value||"";
+    const tag=($("#photoTag")||{}).value||"";
+    const itemId=input.dataset.item||"";
+    const item=report.checklist.find(i=>i.id===itemId);
+    report.photos.push({id:uid(),dataUrl,caption,tag:tag||(item?item.tag:""),itemId,at:new Date().toISOString()});
+    if(!saveDB()){
+      report.photos.pop();
+      setErr("Foto não salva: armazenamento deste aparelho cheio. Exporte backup e apague fotos antigas. O laudo foi mantido.");
+    }else{
+      touch(report,"Foto anexada"+(tag?" ("+tag+")":"")+".");
+      setMsg("Foto anexada e salva neste aparelho.");
+    }
+  }catch(e){
+    setErr("Não foi possível ler essa foto. Tente outra imagem; o laudo não foi alterado.");
+  }
+  input.value="";render();
+}
+function initSignature(){
+  const cv=$("#sigCanvas");if(!cv)return;
+  const resize=()=>{
+    const rect=cv.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
+    const keep=UI.sigData;
+    cv.width=rect.width*dpr;cv.height=170*dpr;
+    const ctx=cv.getContext("2d");ctx.scale(dpr,dpr);
+    ctx.lineWidth=2.4;ctx.lineCap="round";ctx.strokeStyle="#17191c";
+    if(keep){const img=new Image();img.onload=()=>ctx.drawImage(img,0,0,rect.width,170);img.src=keep}
+  };
+  resize();
+  let drawing=false,last=null;
+  const pos=e=>{const r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
+  cv.addEventListener("pointerdown",e=>{drawing=true;last=pos(e);cv.setPointerCapture(e.pointerId)});
+  cv.addEventListener("pointermove",e=>{
+    if(!drawing)return;const p=pos(e),ctx=cv.getContext("2d");
+    ctx.beginPath();ctx.moveTo(last.x,last.y);ctx.lineTo(p.x,p.y);ctx.stroke();last=p;
+  });
+  const end=()=>{if(drawing){drawing=false;UI.sigData=cv.toDataURL("image/png")}};
+  cv.addEventListener("pointerup",end);cv.addEventListener("pointercancel",end);
+}
+function exportBackup(){
+  const blob=new Blob([JSON.stringify({app:"laudos-oldserv-pages",exportedAt:new Date().toISOString(),data:DB},null,2)],{type:"application/json"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="backup-laudos-oldserv-"+todayISO()+".json";
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  setMsg("Backup JSON exportado. Guarde o arquivo fora deste aparelho também.");
+  render();
+}
+async function importBackup(input){
+  const file=input.files&&input.files[0];if(!file)return;
+  try{
+    const parsed=JSON.parse(await file.text());
+    const data=sanitizeDB(parsed.data||parsed);
+    if(!data)throw new Error("formato");
+    if(!confirm("Importar este backup substitui clientes e laudos atuais deste aparelho. Continuar?")){input.value="";return}
+    DB=data;
+    if(!saveDB())throw new Error("storage");
+    UI.view="hoje";setMsg("Backup importado: "+DB.clients.length+" cliente(s) e "+DB.reports.length+" laudo(s).");
+  }catch(e){
+    setErr("Arquivo de backup inválido ou armazenamento cheio. Os dados atuais foram mantidos.");
+  }
+  input.value="";render();
+}
+function timerTick(){
+  if(!UI.timer.running)return;
+  UI.timer.elapsed=(Date.now()-UI.timer.startedAt)/1000+UI.timer.base;
+  const el=$("#timerDisplay");if(el)el.textContent=fmtClock(UI.timer.elapsed);
+}
+UI.timer.base=0;
+
+document.addEventListener("click",e=>{
+  const el=e.target.closest("[data-action]");if(!el)return;
+  const a=el.dataset.action,id=el.dataset.id;
+  UI.msg="";UI.err="";
+  if(a==="go"){UI.view=el.dataset.view;render();window.scrollTo(0,0)}
+  else if(a==="new-report"){
+    const r=newReport(el.dataset.type,"");
+    setMsg("Laudo criado em modelo provisório. Vincule o cliente no Resumo ou fale para preencher.");
+    openReport(r.id,"voz");
+  }
+  else if(a==="open-report")openReport(id,"resumo");
+  else if(a==="open-voice"){UI.voice.reportId=id;openReport(id,"voz")}
+  else if(a==="tab"){UI.tab=el.dataset.tab;render()}
+  else if(a==="new-client"){UI.showClientForm=true;UI.editClientId="";render()}
+  else if(a==="edit-client"){UI.showClientForm=true;UI.editClientId=id;render()}
+  else if(a==="cancel-client"){UI.showClientForm=false;render()}
+  else if(a==="delete-client"){
+    const c=clientById(id);
+    if(c&&confirm("Apagar o cliente "+c.name+"? Os laudos dele são mantidos, sem vínculo.")){
+      DB.clients=DB.clients.filter(x=>x.id!==id);
+      DB.reports.forEach(r=>{if(r.clientId===id)r.clientId=""});
+      saveDB();setMsg("Cliente apagado. Laudos mantidos sem vínculo.");
+    }
+    render();
+  }
+  else if(a==="delete-report"){
+    const r=reportById(id);
+    if(r&&confirm("Apagar o laudo "+r.number+" deste aparelho?")){
+      DB.reports=DB.reports.filter(x=>x.id!==id);saveDB();
+      UI.view="laudos";setMsg("Laudo apagado deste aparelho.");
+    }
+    render();
+  }
+  else if(a==="set-status"){
+    const r=reportById(id);if(r){r.status=el.dataset.status;touch(r,"Estado alterado para "+STATUS[r.status]+".");setMsg("Estado atualizado: "+STATUS[r.status]+".")}
+    render();
+  }
+  else if(a==="new-revision"){
+    const r=reportById(id);if(!r)return;
+    const copy=JSON.parse(JSON.stringify(r));
+    copy.id=uid();copy.parentId=r.id;copy.revision=r.revision+1;copy.status="rascunho";
+    copy.signature="";copy.signedAt="";copy.createdAt=new Date().toISOString();copy.updatedAt=copy.createdAt;
+    copy.history=r.history.concat([{at:copy.createdAt,event:"Nova revisão "+copy.revision+" criada a partir da revisão assinada "+r.revision+"."}]);
+    DB.reports.unshift(copy);saveDB();
+    setMsg("Revisão "+copy.revision+" criada e editável. A revisão assinada foi mantida.");
+    openReport(copy.id,"resumo");
+  }
+  else if(a==="check-result"){
+    const r=reportById(UI.reportId);if(!r||r.status==="assinado")return;
+    const item=r.checklist.find(i=>i.id===el.dataset.item);if(!item)return;
+    item.result=item.result===el.dataset.r?"":el.dataset.r;
+    touch(r);render();
+  }
+  else if(a==="delete-item"){
+    const r=reportById(UI.reportId);if(!r)return;
+    r.checklist=r.checklist.filter(i=>i.id!==el.dataset.item);touch(r);render();
+  }
+  else if(a==="delete-nc"){
+    const r=reportById(UI.reportId);if(!r)return;
+    r.nonconformities=r.nonconformities.filter(n=>n.id!==id);touch(r);render();
+  }
+  else if(a==="delete-photo"){
+    const r=reportById(UI.reportId);if(!r)return;
+    r.photos=r.photos.filter(p=>p.id!==id);touch(r,"Foto apagada.");setMsg("Foto apagada.");render();
+  }
+  else if(a==="delete-reading"){
+    const r=reportById(UI.reportId);if(!r)return;
+    r.readings=r.readings.filter(x=>x.id!==id);touch(r);render();
+  }
+  else if(a==="timer-start"){
+    UI.timer.running=true;UI.timer.startedAt=Date.now();UI.timer.base=UI.timer.elapsed;
+    clearInterval(UI.timer.int);UI.timer.int=setInterval(timerTick,250);render();
+  }
+  else if(a==="timer-pause"){
+    timerTick();UI.timer.running=false;UI.timer.base=UI.timer.elapsed;clearInterval(UI.timer.int);render();
+  }
+  else if(a==="timer-reset"){
+    UI.timer.running=false;UI.timer.elapsed=0;UI.timer.base=0;clearInterval(UI.timer.int);render();
+  }
+  else if(a==="voice-start"){
+    const rid=UI.view==="laudo"?UI.reportId:UI.voice.reportId;
+    voiceStart(rid);
+  }
+  else if(a==="voice-stop"){if(recognition)recognition.stop();UI.voice.state="idle";render()}
+  else if(a==="voice-clear"){
+    UI.voice.transcript="";UI.voice.proposals=null;UI.voice.pendings=[];UI.voice.error="";render();
+  }
+  else if(a==="interpret"){
+    const r=reportById(id);if(r)runInterpret(r);
+  }
+  else if(a==="prop-remove"){
+    syncProposalsFromDOM();
+    UI.voice.proposals.splice(+el.dataset.i,1);render();
+  }
+  else if(a==="pending-answer"){
+    const r=reportById(id);if(r)answerPending(r,+el.dataset.i);
+  }
+  else if(a==="apply-proposals"){
+    const r=reportById(id);if(r)applyProposals(r);
+  }
+  else if(a==="print-doc")window.print();
+  else if(a==="sig-clear"){UI.sigData="";render()}
+  else if(a==="sign"){
+    const r=reportById(id);if(!r)return;
+    if(!UI.sigData){setErr("Desenhe a assinatura do responsável técnico antes de assinar.");render();return}
+    if(!r.fields.rtName){setErr("Informe o nome do responsável técnico no Resumo antes de assinar.");UI.tab="resumo";render();return}
+    r.signature=UI.sigData;r.signedAt=new Date().toISOString();r.status="assinado";
+    touch(r,"Laudo assinado pelo RT (assinatura desenhada) e travado para edição direta.");
+    UI.sigData="";setMsg("Laudo assinado e travado. Correção só por nova revisão.");
+    render();
+  }
+  else if(a==="load-example")loadExample();
+  else if(a==="delete-examples"){if(confirm("Apagar todos os dados marcados como exemplo?"))deleteExamples();else render()}
+  else if(a==="export-backup")exportBackup();
+});
+document.addEventListener("submit",e=>{
+  const form=e.target.closest("[data-form]");if(!form)return;
+  e.preventDefault();
+  const fd=new FormData(form),kind=form.dataset.form;
+  UI.msg="";UI.err="";
+  if(kind==="client"){
+    const id=fd.get("id");
+    const data={name:String(fd.get("name")||"").trim(),building:String(fd.get("building")||"").trim(),
+      address:String(fd.get("address")||"").trim(),occupation:String(fd.get("occupation")||"").trim(),
+      contact:String(fd.get("contact")||"").trim(),notes:String(fd.get("notes")||"").trim()};
+    if(!data.name){setErr("Informe o nome do cliente.");render();return}
+    if(id){Object.assign(clientById(id),data);setMsg("Cliente atualizado.")}
+    else{DB.clients.unshift(Object.assign({id:uid(),example:false},data));setMsg("Cliente cadastrado neste aparelho.")}
+    saveDB();UI.showClientForm=false;render();
+  }
+  else if(kind==="add-item"){
+    const r=reportById(UI.reportId);if(!r)return;
+    r.checklist.push({id:uid(),label:String(fd.get("label")||"").trim(),result:"",reason:"",obs:"",tag:""});
+    touch(r);render();
+  }
+  else if(kind==="add-nc"){
+    const r=reportById(UI.reportId);if(!r)return;
+    r.nonconformities.push({id:uid(),tag:String(fd.get("tag")||"").trim(),
+      description:String(fd.get("description")||"").trim(),severity:String(fd.get("severity")||"media"),
+      recommendation:String(fd.get("recommendation")||"").trim(),deadline:String(fd.get("deadline")||"")});
+    touch(r,"Não conformidade registrada.");setMsg("Não conformidade registrada.");render();
+  }
+  else if(kind==="add-reading"){
+    const r=reportById(UI.reportId);if(!r)return;
+    const pressure=parsePtNumber(String(fd.get("pressure")||"").trim());
+    const minutesRaw=String(fd.get("minutes")||"").trim();
+    const minutes=minutesRaw?parsePtNumber(minutesRaw):null;
+    if(pressure===null){setErr("Informe a pressão da leitura, por exemplo 14,8.");render();return}
+    const tSec=minutes!==null?Math.round(minutes*60):Math.round(UI.timer.elapsed);
+    r.readings.push({id:uid(),tSec,pressure,at:new Date().toISOString()});
+    touch(r,"Leitura do ensaio registrada: "+fmtNum(pressure)+" "+(r.fields.pressureUnit||"")+" em "+fmtNum(Math.round(tSec/60*10)/10)+" min.");
+    setMsg("Leitura registrada.");render();
+  }
+});
+document.addEventListener("change",e=>{
+  const el=e.target;
+  if(el.dataset.actionChange==="photo"){handlePhoto(el);return}
+  if(el.dataset.actionChange==="import-backup"){importBackup(el);return}
+  const r=reportById(UI.reportId);
+  if(el.dataset.bind==="filter"){UI.filter=el.value;render();return}
+  if(el.dataset.bind==="voiceReport"){UI.voice.reportId=el.value;UI.voice.proposals=null;render();return}
+  if(!r||r.status==="assinado")return;
+  if(el.dataset.field){r.fields[el.dataset.field]=el.value;touch(r);return}
+  if(el.hasAttribute("data-report-client")){r.clientId=el.value;touch(r,"Cliente vinculado alterado.");render();return}
+  if(el.hasAttribute("data-report-due")){r.dueDate=el.value;touch(r);render();return}
+  const itemId=el.dataset.itemReason||el.dataset.itemTag||el.dataset.itemObs;
+  if(itemId){
+    const item=r.checklist.find(i=>i.id===itemId);if(!item)return;
+    if(el.dataset.itemReason)item.reason=el.value;
+    if(el.dataset.itemTag)item.tag=el.value;
+    if(el.dataset.itemObs)item.obs=el.value;
+    touch(r);
+  }
+});
+document.addEventListener("input",e=>{
+  const el=e.target;
+  if(el.dataset.bind==="search"){
+    UI.search=el.value;
+    const pos=el.selectionStart;render();
+    const q=$("#q");if(q){q.focus();q.setSelectionRange(pos,pos)}
+  }
+  if(el.dataset.bind==="transcript")UI.voice.transcript=el.value;
+  const r=reportById(UI.reportId);
+  if(r&&r.status!=="assinado"&&el.dataset.field){r.fields[el.dataset.field]=el.value;touch(r)}
+});
+/* ============ início ============ */
+loadDB();
+render();
+if("serviceWorker" in navigator&&location.protocol.startsWith("http")){
+  navigator.serviceWorker.register("sw.js").then(reg=>{
+    reg.addEventListener("updatefound",()=>{
+      const nw=reg.installing;
+      if(nw)nw.addEventListener("statechange",()=>{
+        if(nw.state==="installed"&&navigator.serviceWorker.controller)
+          setMsg("Nova versão do aplicativo disponível. Feche e reabra para atualizar; seus dados locais são mantidos."),render();
+      });
+    });
+  }).catch(()=>{});
+}
+window.__laudosTest={interpretTranscript,parsePtNumber,getDB:()=>DB};
+</script>
+</body>
+</html>
